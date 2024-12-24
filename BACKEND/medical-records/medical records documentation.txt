@@ -1,0 +1,147 @@
+Medical Records Service Documentation
+Overview
+The Medical Records Service is a microservice responsible for managing patient medical records, test results, and related medical data within the flash health telemedicine  system.
+Technical Stack
+
+Node.js/Express
+PostgreSQL Database
+RESTful API Architecture
+
+Database Schema
+Tables
+patient_profiles
+sqlCopyCREATE TABLE patient_profiles (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    auth_user_id VARCHAR(255) UNIQUE NOT NULL,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    date_of_birth DATE NOT NULL,
+    gender VARCHAR(20),
+    email VARCHAR(255),
+    blood_type VARCHAR(5),
+    medical_record_number VARCHAR(50) UNIQUE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+medical_tests
+sqlCopyCREATE TABLE medical_tests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    patient_id UUID REFERENCES patient_profiles(id),
+    test_name VARCHAR(255) NOT NULL,
+    test_date TIMESTAMP NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    results TEXT,
+    ordered_by UUID NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+API Endpoints
+Patient Records
+GET /api/patients
+Retrieves all patients.
+javascriptCopyResponse {
+    id: UUID,
+    first_name: String,
+    last_name: String,
+    medical_record_number: String,
+    // other patient fields
+}
+GET /api/patients/search?term={searchTerm}
+Search patients by name or medical record number.
+javascriptCopyRequest Query Parameters {
+    term: String // Search term for name or medical record number
+}
+GET /api/patients/:id
+Get specific patient details.
+javascriptCopyResponse {
+    id: UUID,
+    first_name: String,
+    last_name: String,
+    date_of_birth: Date,
+    // complete patient details
+}
+Medical Tests
+GET /api/patient/:patientId/tests
+Get all tests for a specific patient.
+javascriptCopyResponse [
+    {
+        id: UUID,
+        test_name: String,
+        test_date: DateTime,
+        status: String,
+        results: String
+    }
+]
+POST /api/tests
+Create a new medical test.
+javascriptCopyRequest Body {
+    patient_id: UUID,
+    test_name: String,
+    test_date: DateTime,
+    ordered_by: UUID
+}
+Key Components
+Models
+MedicalRecord.js
+Handles patient record operations:
+
+getAllPatients()
+getPatientById(id)
+searchPatients(term)
+
+TestResult.js
+Handles medical test operations:
+
+getPatientTests(patientId)
+createTest(testData)
+
+Controllers
+recordsController.js
+Handles HTTP requests for patient records:
+
+getAllPatients(req, res)
+getPatientById(req, res)
+searchPatients(req, res)
+
+testsController.js
+Handles HTTP requests for medical tests:
+
+getPatientTests(req, res)
+createTest(req, res)
+
+Frontend Integration
+The service connects with the React frontend through API calls. Example:
+javascriptCopy// Fetch patients
+const fetchPatients = async () => {
+    try {
+        const response = await axios.get('http://localhost:5000/api/patients');
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching patients:', error);
+    }
+};
+Environment Configuration
+Required environment variables:
+CopyDB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=your_password
+DB_NAME=Medical-RecordsDB
+PORT=5000
+
+ for Running the Service
+Install dependencies: npm install
+
+Start the service: npm start
+
+Error Handling
+The service includes centralized error handling for:
+
+Database connection errors
+Invalid request parameters
+Not found resources
+Server errors
+
+Security Considerations
+CORS enabled for frontend access
+Input validation on all endpoints
+PostgreSQL parameterized queries to prevent SQL injection

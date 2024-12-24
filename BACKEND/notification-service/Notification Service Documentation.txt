@@ -1,0 +1,149 @@
+Notification Service Documentation
+Overview
+The Notification Service is a microservice responsible for managing user notifications within the Flash Health telemedicine system. It provides endpoints for retrieving, creating, and updating the read status of notifications.
+
+Technical Stack
+Node.js / Express
+SQLite Database
+RESTful API Architecture
+Database Schema
+Tables
+notifications
+
+sql
+Copy code
+CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    type VARCHAR(50) NOT NULL,
+    icon TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    sub_text TEXT,
+    color_class TEXT,
+    action_button TEXT,
+    action_url TEXT,
+    user_id TEXT NOT NULL,
+    is_read INTEGER DEFAULT 0,
+    is_urgent INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+Fields:
+
+id: Primary key, auto-incremented integer.
+type: Type/category of the notification.
+icon: URL or identifier for the notification's icon.
+title: Short descriptive title of the notification.
+description: Detailed notification text.
+sub_text: Optional additional descriptive text.
+color_class: A string representing a CSS class for styling.
+action_button: Text for an optional action button.
+action_url: URL to navigate to when the action button is clicked.
+user_id: Identifies which user the notification belongs to.
+is_read: Indicates whether the notification has been read (0 = unread, 1 = read).
+is_urgent: Indicates whether the notification is urgent (0 = not urgent, 1 = urgent).
+created_at: Timestamp of when the notification was created.
+API Endpoints
+Notifications
+GET /api/notifications/user/:userId
+Retrieves all notifications for a specific user. Optionally filter by unread or urgent.
+
+Query Parameters:
+
+filter (optional):
+unread: Returns only unread notifications.
+urgent: Returns only urgent notifications.
+Omit this parameter for all notifications.
+Response (JSON):
+
+javascript
+Copy code
+[
+  {
+    id: Number,
+    type: String,
+    icon: String,
+    title: String,
+    description: String,
+    sub_text: String,
+    color_class: String,
+    action_button: String,
+    action_url: String,
+    user_id: String,
+    is_read: Number,
+    is_urgent: Number,
+    created_at: DateTime
+  }
+]
+POST /api/notifications
+Creates a new notification.
+
+Request Body (JSON):
+
+javascript
+Copy code
+{
+  "type": String,
+  "icon": String,
+  "title": String,
+  "description": String,
+  "subText": String,          // optional
+  "colorClass": String,       // optional
+  "actionButton": String,     // optional
+  "actionUrl": String,        // optional
+  "userId": String,
+  "isUrgent": Boolean
+}
+Response (JSON):
+
+javascript
+Copy code
+{
+  "id": Number // The newly created notification ID
+}
+PUT /api/notifications/:id/read
+Marks a specific notification as read.
+
+URL Parameters:
+
+id: The notification ID.
+Response (JSON):
+
+javascript
+Copy code
+{
+  "success": true
+}
+Key Components
+Models
+Notification.js
+Handles database operations related to notifications:
+
+findByUserId(userId, filter): Retrieve notifications for a user, optionally filtered by unread or urgent.
+create(notificationData): Create a new notification record in the database.
+markAsRead(id): Mark a given notification as read.
+Controllers
+notificationController.js
+Defines request handlers for notification-related endpoints:
+
+getNotifications(req, res): Fetches notifications for a given user.
+createNotification(req, res): Creates a new notification.
+markAsRead(req, res): Marks a notification as read.
+Routes
+notificationRoutes.js
+Sets up Express.js routes for the notification API:
+
+GET /user/:userId: Calls getNotifications controller method.
+POST /: Calls createNotification controller method.
+PUT /:id/read: Calls markAsRead controller method.
+Environment Variables
+PORT: The port the service runs on (e.g., 3004).
+NODE_ENV: Environment mode (e.g., development).
+DB_PATH: File path to the SQLite database.
+How to Run
+Install dependencies:
+npm install
+Start the server:
+bash
+npm start
+The API will be accessible at:
+http://localhost:3004/api/notifications

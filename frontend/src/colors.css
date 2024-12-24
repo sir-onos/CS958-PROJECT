@@ -1,0 +1,423 @@
+.col-blue {
+    color: #2563eb;
+}
+
+.col-red {
+    color: #e30b3d;
+}
+
+.col-green {
+    color: #059669;
+}
+
+.col-yellow-orange {
+    color: #ec3300;
+}
+
+*{
+    color: #414c5a;
+}
+
+.primary-text {
+    color: #677587;
+}
+
+.info-container {
+    background: #f8f9fa;
+}
+
+.li-indicator {
+    background: #2563eb;
+}
+
+.login-portal {
+    background: #fff;
+    border: 1.5px solid #eef1f4;
+}
+
+input[type=email],input[type=password],input[type=name],input[type=text],input,textarea {
+    width: 25em;
+    outline: 0;
+    background: #fafbfc;
+    transition: all .2s ease;
+    border: 1.5px solid #eef1f4;
+}
+
+.form-doctor input {
+    text-indent: 10px;
+    margin-top: 0 !important;
+}
+
+.form-patient select, textarea {
+        width: 100%;
+        outline: 0;
+        background: #fafbfc;
+        border-radius: 7px;
+        transition: all .2s ease;
+        border: 1.5px solid #eef1f4;
+}
+
+.select {
+    width: 25em;
+    outline: 0;
+    background: #fafbfc;
+    transition: all .2s ease;
+    border: 1.5px solid #eef1f4;
+}
+
+input:focus {
+    box-shadow: 0 0 0 2.5px #f4f7fa;
+}
+
+.select:focus {
+    box-shadow: 0 0 0 2.5px #f4f7fa;
+}
+
+textarea:focus {
+    box-shadow: 0 0 0 2.5px #f4f7fa;
+}
+
+.card-stats {
+    border: 1.5px solid #eef1f4;
+}
+
+.card-dex-stats {
+    border: 1.5px solid #eef1f4;
+}
+
+.card-menu .menu-item:hover {
+    background: #f8f9fa;
+}
+  
+.card-menu {
+    background: #fff;
+    box-shadow: 0 0 1.5em 0 #8b9cb13b;
+}
+
+.patient-details {
+    border: 1.5px solid #eef1f4;
+}
+
+.patient-rec-details {
+    border: 1.5px solid #eef1f4;
+}
+
+.scl {
+    box-shadow: 0 1px 6px 0 #e3e6eb;
+}
+
+.pcl {
+    box-shadow: 0 1px 6px 0 #e3e6ebab;
+}
+
+.box-shadow-default {
+    box-shadow: 0 1px 6px 0 #e3e6ebab !important;
+}
+
+.btn-primary {
+    background: #2563eb;
+}
+
+.btn-primary text {
+    color: #fff;
+}
+
+button {
+    background: #2563eb;
+    color: #fff;
+}
+
+button text {
+    color: #fff;
+}
+
+.login-btn {
+    background: #2563eb;
+}
+
+.login-btn text {
+    color: #fff;
+  }
+  
+.login-btn:hover {
+   background: #0765d7;
+}
+
+.tg-00 {
+    background: unset;
+}
+
+.tg-00:hover {
+    background: #e4e9ee;
+}
+
+.tg-00 text {
+    color: #414c5a;
+}
+
+.custom-dex {
+    box-shadow: 0 0 0 1px #e7ecf1;
+}
+
+.custom-dex-inner {
+    background: #f8f9fa;
+}
+
+.card-custom-dex-active {
+    border-left: .5vmax solid #e30b3d;
+}
+
+a {
+    text-decoration: none !important;
+}
+
+.foot {
+    background: #eff3f7;
+}
+
+.video-consultation-area {
+    background: #f8f9fa;
+    box-shadow: 0 0 0 1px #e7ecf1;
+}
+
+.toggle-pager {
+    background: #f8f9fa;
+    box-shadow: 0 0 0 1px #e7ecf1;
+}
+
+html, body {
+    background: #f2f5f9 !important;
+}
+
+.toggle-pager-active {
+    background: #2563eb;
+}
+
+.toggle-pager-active:hover {
+    background: #0765d7;
+}
+
+.toggle-pager-active text {
+    color: #fff;
+}
+
+.green-outline {
+    background: #daf5ed !important;
+    box-shadow: 0 0 0 1px #9ecfc0;
+}
+
+.green-outline text {
+    color: #059669;
+}
+
+.blue-outline {
+    background: #e1ebfa;
+    box-shadow: 0 0 0 1px #9ab3e9;
+}
+
+.blue-outline text {
+    color: #2563eb;
+}
+
+.red-outline {
+    background: #f8e7eb !important;
+    box-shadow: 0 0 0 1px #e8b7c2;
+}
+
+.red-outline text {
+    color: #e30b3d;
+}
+
+.yellow-outline {
+    background: #f8f2e8 !important;
+    box-shadow: 0 0 0 1px #e6d1ac;
+}
+
+.yellow-outline text {
+    color: #ff7e05;
+}
+
+.green-bg {
+    transition: all .1s ease;
+    background: #059669 !important;
+}
+
+.green-bg:hover {
+    background: #04704e !important;
+}
+
+.border-blue {
+    transition: all .1s ease;
+    border: 2px solid #2563eb !important;
+}
+
+.blue-bg {
+    transition: all .1s ease;
+    background: #2563eb !important;
+}
+
+.blue-bg:hover {
+    background: #1345b2 !important;
+}
+
+.yellow-bg {
+    transition: all .1s ease;
+    background: #ffaa0b !important;
+}
+
+.yellow-bg:hover {
+    background: #d38c08 !important;
+}
+
+
+.red-bg {
+    background: #e30b3d !important;
+}
+
+.red-bg:hover {
+    transition: all .1s ease;
+    background: #b40830 !important;
+}
+
+.red-bg text {
+    color: #fff;
+}
+
+.green-bg text {
+    color: #fff;
+}
+
+.blue-bg text {
+    color: #fff;
+}
+
+.yellow-bg text {
+    color: #fff;
+}
+
+.calendar-head {
+    border-top: 1.5px solid #e3e6eb;
+    border-bottom: 1.5px solid #e3e6eb;
+    background: #fff;
+}
+
+.card-span-dex:first-child {
+    background: #eaeff5;
+    border-right: 1px solid #a4b2c4b2;
+    margin-left: -1px;
+}
+
+.card-span-dex:last-child {
+    background: #f2f5f9;
+}
+
+.card-span-det:first-child {
+    background: #f5f6f8;
+    box-shadow: 0 1px 0 1px #808e9f5c;
+}
+
+.calendar-head .calendar-control .card-control {
+    background: #f0f2f5;
+}
+
+.main-head {
+    background: #fff !important;
+}
+
+body {
+    background: #f2f5f9;
+}
+
+.doctor-main-head {
+    background: #fff !important;
+    box-shadow: 0 1px 6px 0 #e3e6eb;
+}
+
+.notification-main-head {
+    padding: 0 !important;
+    background: #fff !important;
+    box-shadow: 0 5px 6px -3px #e3e6eb;
+}
+
+.col-white {
+    color: #fff;
+}
+
+.white-bg {
+  background: #fff;
+}
+
+.primary-bg {
+    background: #f2f5f9;
+}
+
+.cd-00:hover {
+    background: #d9e1e9;
+}
+
+.cd-active {
+    background: #2563eb;
+}
+
+.cd-active:hover {
+    background: #0765d7;
+}
+
+.cd-active text {
+    color: #fff;
+}
+
+.dark-purple-bg {
+    background: #e30b3d;
+}
+
+.pad-text {
+    background: #f8f9fa;
+}
+
+.search-bar {
+    box-shadow: 0 0 0 1px #e7ecf1;
+}
+
+.search-bar .card-search:last-child input {
+    background: none;
+}
+
+.tab-extra {
+    background: #f8f9fa;
+    box-shadow: 0 0 0 1px #ebedf0;
+}
+
+.tab-extra:hover,.tab-extra:focus {
+    background: #ebedf0;
+}
+
+.tab-extra select {
+    background: none;
+}
+
+.menu-det {
+    background: #121a2477;
+}
+
+.table {
+    border: 1.5px solid #e7ecf1;
+    border-bottom: none;
+}
+
+/* .table div{
+    background: #fff !important;
+} */
+
+.table .bg-th {
+    background: #f8f9fa !important;
+}
+
+.table .th .tr {
+    background: #fff;
+    border-bottom: 1.5px solid #e7ecf1 !important;
+}
+
+.edit-tab {
+    background: #444d5a1a;
+}
