@@ -1,184 +1,155 @@
 # Master Architecture — Telemedicine Platform V2
 
-**Status:** Implementation baseline for Phase 1  
-**Date:** 14 December 2026  
+**Status:** Strategic target architecture and current implementation guardrails  
 **Initial market:** United Kingdom  
 **Later market:** Nigeria, subject to separate market-specific assessment  
-**Near-term milestone:** January 2027 — working skeleton and one tested end-to-end workflow, not production readiness.
+**Near-term milestone:** January 2027 — working foundation and one complete tested workflow; not a production launch.
 
-## 1. Product intent and delivery constraints
+## 1. Product vision
 
-V2 evolves the MSc telemedicine prototype into a platform with a credible path to future commercial use. Development is largely solo and part-time. The developer is learning Java/Spring Boot through implementation and expects AI-assisted tools to explain meaningful code, tests, trade-offs and failure modes rather than produce opaque changes.
+Build a robust, mobile-first, API-first, AI-enabled and interoperable healthcare platform that can evolve beyond the original MSc telemedicine prototype. The long-term ambition includes patient and clinician workflows, clinical documentation, pharmacy, billing, healthcare integrations, AI assistance, FHIR interoperability, offline resilience and support for multiple markets.
 
-The January 2027 milestone is a substantial foundation and first end-to-end workflow. It is not a production launch, clinical validation, or a claim of regulatory compliance. Budget and deployment scale are not yet fixed; use low-cost local development and require evidence before introducing paid infrastructure.
+**Scaling down the first release means sequencing the work, not abandoning the vision.** Java/Spring Boot is the chosen starting implementation for the core transactional platform. It is not a ceiling on future languages, services or deployment architecture.
 
-### Product principles
+The project is largely solo and part-time. The developer is learning Java/Spring Boot through implementation. Codex should explain meaningful code, tests, trade-offs and failure modes while helping deliver working software. Budget and deployment scale are not yet fixed; prefer low-cost local development and evidence-led infrastructure choices.
 
-1. Healthcare workflows first; architecture serves patient care and operations.
-2. Preserve and audit legacy behaviour before migration; do not rewrite destructively.
-3. Core workflows must run without optional AI, broker, Rust or video/payment providers.
-4. Explicit module ownership and enforceable boundaries.
-5. Patient identity, tenancy, consent and audit are foundational.
-6. Fail safely and preserve clinical provenance; no silent overwrite or automatic uncertain patient merge.
-7. AI is assistive, with human review before clinical write-back.
-8. Distinguish proposed, implemented, tested, verified and production-ready.
-9. Avoid compliance, security, availability or scale claims without evidence.
+## 2. Architectural principles
 
-## 2. Target architecture
+1. Healthcare workflows and patient safety come before technology demonstrations.
+2. Preserve the legacy implementation as a reference; audit before migration or deletion.
+3. Deliver complete vertical workflows rather than disconnected technology demos.
+4. Core transactional workflows must run without optional AI, Rust, Redis, brokers, video or payment providers.
+5. Use a modular monolith first, with enforceable boundaries and clear ownership.
+6. Tenant ownership, patient identity/MPI, consent and audit are foundational.
+7. Keep internal domain models distinct from external API, event and FHIR representations.
+8. Keep specialist providers behind adapters and preserve exit options.
+9. AI output is untrusted and requires authorised human review before clinical write-back.
+10. Design for failure and graceful degradation; do not claim resilience or compliance without evidence.
+11. Retain the long-term platform capabilities in this document and roadmap even when they are not Release 1 scope.
 
-The initial V2 core is a **Java + Spring Boot modular monolith** using **PostgreSQL** as the authoritative transactional store. The frontend is a React-based, role-aware web application. This is the accepted implementation direction; do not revert to a TypeScript backend absent a concrete, material incompatibility.
+## 3. Target-state overview
 
 ```text
-Patient PWA / Clinician Console / Admin Portal
-                    |
-             React Web Client
-                    |
-          Versioned HTTP API / OpenAPI
-                    |
-       Java + Spring Boot Modular Monolith
-                    |
-   +----------------+--------------------------+
-   | Identity | Patients/MPI | Scheduling       |
-   | Consultations | Clinical | Pharmacy        |
-   | Communication | Operations | Billing      |
-   +----------------+--------------------------+
-                    |
-        PostgreSQL — authoritative store
-                    |
-     Audit + transactional outbox as needed
-                    |
-       External provider adapters (later)
-   Video / Payments / Email-SMS / Object Storage
-                    |
-     Optional AI subsystem (later, isolated)
+Patient PWA / Clinician Console / Admin Portal / Future Native Mobile
+                              |
+                    API Gateway / Versioned APIs
+                              |
+                  Java + Spring Boot Core
+                    Modular Monolith
+                              |
+     Identity | MPI/Patients | Scheduling | Consultations
+     Clinical | Pharmacy | Billing | Operations | Consent/Audit
+                              |
+             PostgreSQL — core system of record
+                              |
+        Transactional Outbox / Versioned Domain Events
+                              |
+      Optional event transport (later: Kafka/Redpanda)
+                              |
+   +----------------+----------------+------------------+
+   | Python AI      | FHIR Exchange  | Rust Edge/Sync   |
+   | RAG/evaluation  | Mapping/valid. | Offline/telemetry|
+   +----------------+----------------+------------------+
+                              |
+ Video / Payments / Notifications / Object Storage /
+ Labs / Pharmacy partners / External healthcare systems
+                              |
+       Cloud, observability, security, recovery, operations
 ```
 
-The diagram is a target, not proof of implementation or production deployment.
+This is a strategic target, not a claim that these components exist or must be deployed together. The first implementation is a much smaller subset.
 
-## 3. Backend and module structure
+## 4. Current implementation baseline — build now
 
-Use Java and Spring Boot. Select and pin supported versions during the initial setup; record them in the project. Use Spring Security, Bean Validation, JUnit 5, Testcontainers, OpenAPI and one migration tool (Flyway or Liquibase). Use Spring Data JPA/Hibernate where it improves maintainability; use explicit SQL where appropriate.
+### Backend
+- Java + Spring Boot modular monolith.
+- PostgreSQL as authoritative transactional store.
+- Spring Security, Bean Validation, JUnit 5, Testcontainers, OpenAPI and one migration tool (Flyway or Liquibase).
+- Spring Modulith verification and ArchUnit tests enforce module boundaries.
+- Exact supported versions are pinned during the initial setup and recorded.
 
-Initial domain/module boundaries:
+### Modules
 1. Identity and access
-2. Patients and patient identity (MPI)
+2. Patients and MPI
 3. Scheduling
 4. Consultations
 5. Clinical records
 6. Pharmacy
-7. Communication and notifications
+7. Communication/notifications
 8. Operations/organisations
 9. Billing records
 
-Implement only the modules needed by the first vertical slice. Empty modules are not delivery. Each module owns its domain model, application services and persistence writes. Other modules use documented public application interfaces or explicit event contracts; no direct cross-module writes to another module's tables. Avoid cycles. Enforce boundaries using Spring Modulith verification and ArchUnit in CI.
+Implement only modules needed for the current vertical slice. Each module owns its domain model and writes. Cross-module interaction uses public application interfaces or explicit event contracts. Avoid cycles and direct cross-module table writes.
 
-Prefer PostgreSQL schemas per module where practical, with documented table ownership. Evaluate separate DB roles/grants. If a single application role is used initially, document it as a temporary limitation and test application-level ownership. Schemas alone are not a security boundary.
+### Frontend
+One React web application with role-aware patient, clinician and admin route areas. Patient experience is mobile-first and PWA-capable; clinician experience is desktop-first and tablet-capable. Keep APIs versioned and described with OpenAPI. A future React Native/Expo app can reuse the API contracts; it is not a Release 1 dependency.
 
-Use explicit transaction boundaries. A single PostgreSQL transaction may atomically commit a clinical note, encounter transition, audit event and outbox record when they share the same database transaction. External calls, email, AI and payment processing must not execute inside that transaction.
+### Database
+PostgreSQL is authoritative for core transactions. Prefer schemas per module where practical and document table ownership. Evaluate separate database roles/grants; a shared app role is a documented initial limitation, not a security boundary. Use migrations and synthetic data.
 
-## 4. Frontend and client strategy
+## 5. Foundations that cannot be postponed
 
-Start with one React web application with role-aware route areas:
-- Patient experience: mobile-first and PWA-capable.
-- Clinician experience: desktop-first, usable on tablets.
-- Administration experience: organisation, practitioner and operational administration.
+### Tenancy
+Every tenant-owned row has explicit ownership, normally `tenant_id`; document global-data exceptions. Tenant context is derived from authenticated server-side membership. Deny cross-tenant access by default and test it. Physical isolation strategy (shared schema, schema per tenant, database per tenant) can be selected later. Evaluate PostgreSQL RLS as defence in depth.
 
-Use an API-first contract. OpenAPI describes HTTP APIs; validate untrusted input at boundaries. A future React Native/Expo application may use the same backend and contracts, but it is not a Phase 1 dependency.
-
-Do not assume browser storage is encrypted. Avoid offline clinical-note caching in the initial client. Offline capability is risk-scoped; native secure storage must use OS-backed keystores. Biometrics do not replace server authentication and authorisation.
-
-## 5. Core data foundations
-
-### PostgreSQL
-PostgreSQL is authoritative for core transactions. The legacy MongoDB/PostgreSQL/SQLite data must be inventoried and reconciled before any migration. Build identifier mapping, duplicate/orphan detection, reconciliation and rollback plans. Preserve source data and provenance.
-
-### Tenant ownership
-Every tenant-owned row must have explicit ownership, normally `tenant_id`. Document legitimate global-data exceptions. Derive tenant context from authenticated server-side identity/membership. Enforce tenant-scoped repository/query access and tests. Deny cross-tenant access by default. Physical isolation (shared schema, schema per tenant, or database per tenant) is deferred; evaluate PostgreSQL RLS as defence in depth.
-
-### Master Patient Index
-Separate internal patient IDs from external identifiers. Store identifier type, assigning authority/organisation, validity and provenance. Support duplicate warnings, controlled patient linking and merge/unmerge history. Never auto-merge uncertain matches. Do not assume NHS number is always available, valid or sufficient.
+### Patient identity / MPI
+Separate internal patient IDs from external identifiers and assigning authorities. Preserve validity and provenance. Support duplicate warnings and controlled linking/merge/unmerge history. Never auto-merge uncertain matches. Do not assume NHS number is always present, valid or sufficient.
 
 ### Consent
-Model subject, purpose/scope, status, capture time/effective period, capture method/evidence/provenance, responsible actor and withdrawal history as relevant. Consent is distinct from authentication and role permission. Check it at point of use. Consultation presence does not grant access to the clinical record. Recording/transcription is off by default and requires separate governance and appropriate consent.
+Model subject, purpose/scope, status, capture time, evidence/provenance, responsible actor and withdrawal history as appropriate. Consent is distinct from authentication and role permissions. Presence in a consultation does not grant access to the clinical record. Recording/transcription is off by default and requires appropriate consent and governance.
 
 ### Audit
-Audit is shared infrastructure, not optional per-module logging. Capture appropriate sensitive-record access, clinical changes/corrections, identity link/merge, consent changes, participant changes and security-significant events. Include actor, action, timestamp, tenant, resource reference, outcome and context/purpose where appropriate. Do not log secrets or full clinical payloads. Append-only storage alone is not tamper-proof; restrict privileges, monitor access and define retention/protection.
+Shared audit infrastructure is mandatory for in-scope access and changes. Record actor, action, timestamp, tenant, resource reference, outcome and context where appropriate. Avoid secrets and full clinical payloads. Append-only storage alone is not proof of tamper resistance.
 
-### FHIR
-Keep internal relational models, FHIR resources and API/event contracts distinct. FHIR R4 mapping/validation is a strategic interoperability layer, not a replacement for the internal model. Select UK-relevant profiles and implementation guides when real integration use cases are identified. FHIR conformance does not prove clinical correctness.
+## 6. Long-term capability architecture
 
-## 6. Consultations and clinical workflow
+### Python AI subsystem
+Python remains the preferred ecosystem for dedicated AI/ML workloads. Candidate capabilities include clinical summarisation/drafting, document extraction, coding suggestions, patient communication assistance, RAG over authorised records, model evaluation and monitoring. Expose versioned service contracts to the Java core; do not scatter model calls through domain modules. Core care workflows must function when AI is unavailable. Validate output, preserve source/model provenance and require human approval before clinical write-back. Retrieval-time authorisation is mandatory.
 
-Support multiple consultation participants with explicit role, responsibility, permission basis, consent basis/evidence, status and invitation/join/leave history. Lead clinician accountability and supervision must be clear. Authorisation is server-side. A student/observer does not gain record access solely by presence.
+### FHIR interoperability
+FHIR R4 is a strategic interoperability target, not a replacement for the internal relational model. Keep internal domain models separate from FHIR resources and external API/event contracts. Introduce mapping and validation boundaries early enough to avoid proprietary coupling. Select UK-relevant profiles, implementation guides, terminology and exchange workflows when real partner/use cases are identified. FHIR conformance does not establish clinical correctness.
 
-First workflow should be narrow and complete. Candidate: authorised user, synthetic patient registration/lookup, appointment scheduling and a consultation lifecycle with validated clinical documentation and audit. The final scope follows repository audit. Known legacy issues TCID2 (notes not reliably persisted on close) and TCID3/TCID4 (calendar hydration) become V2 regression/acceptance scenarios, not necessarily a mandate to preserve old code.
+### Rust edge, synchronisation and telemetry
+Rust remains a future option for resource-constrained edge agents, sync engines or high-throughput telemetry ingestion where performance, reliability or deployment constraints justify it. It is not required for the initial core. Any Rust component must have explicit contracts, idempotency, versioning, observability and a failure mode that does not make core care unavailable.
 
-No generic internal chat in Release 1. Consultation-linked notes and basic workflow notifications only where needed. Secure asynchronous patient-clinician messaging may be considered later after requirements for access, retention, safeguarding, audit and escalation are established. Clinician chat/care-team conversations are deferred.
+### Event-driven architecture
+Start with explicit domain events and a transactional outbox where durable asynchronous hand-off is required. Consumers must be idempotent and tolerate at-least-once delivery. Kafka/Redpanda or another broker is a later transport choice based on throughput, integration and operational need; the outbox does not require a broker.
 
-## 7. External integration strategy
+### Offline and mobile
+The long-term product aims for resilient patient and clinician access across variable connectivity. Advanced offline clinical workflows require domain-specific conflict resolution, versioning, device identity/revocation, encrypted storage, audit and safe reconciliation. Do not use indiscriminate last-write-wins for clinical records. Browser IndexedDB is not automatically encrypted; avoid offline clinical-note caching initially. Native secure storage should use OS-backed keystores. Biometrics do not replace server authentication.
 
-The platform owns workflow logic and authoritative local records. Specialist capabilities are integrated behind provider adapters:
-- Video transport/session provider.
-- Payment execution provider.
-- Email/SMS/push delivery.
-- Object/document storage.
-- Optional AI model provider.
+### Cloud and platform operations
+Target cloud deployment with managed PostgreSQL/object storage, secrets/KMS, network controls, WAF/rate limiting, observability, backup/restore and deployment automation. Containers are useful early; Kubernetes, Terraform, multi-AZ and multi-region designs are introduced when team, scale and availability requirements justify their operational cost. Replication is not backup.
 
-Do not assume Zoom is selected. Do not assume Stripe or Paystack is eligible or optimal for UK-first deployment. Assess contracts, data processing/location, subprocessors, security, intended healthcare use, fees, service availability, retention and exit options before selection.
+### External healthcare ecosystem
+Build and own core healthcare business logic and records. Integrate specialist video, payment execution, notifications, object storage, laboratories, pharmacy networks and external healthcare systems through adapters. Do not assume Zoom, Stripe or Paystack is selected. Assess UK suitability, contracts, data location, subprocessors, security, cost, availability and exit options before vendor selection. Nigeria may require different providers and a separate assessment.
 
-Billing is a thin local domain for invoices, payment references/status, refunds and reconciliation. Provider execution is external. Notification delivery acceptance is not proof of patient receipt/read; no sensitive details in ordinary email/SMS/push. Urgent care communication must not rely on email alone.
+## 7. Consultations and communication
 
-AI is a later optional subsystem, isolated from core domain code. Preserve source/provenance and model version; validate output; require human review/approval before clinical write-back. AI unavailability must not block core care workflows.
+Model consultation participants explicitly: role, responsibility, permission/consent basis, invitation/join/leave history and audit. A lead clinician remains accountable unless a defined handover changes responsibility. Students/observers do not gain record access merely through presence.
 
-## 8. Asynchronous work and resilience
+Release 1 excludes generic internal chat. Consultation-linked documentation and basic workflow notifications may be included where necessary. Later secure patient-clinician messaging and clinician/care-team communication require defined safeguarding, retention, escalation, audit and access rules. A continuous CareTeam model is deferred, but current relationships must not prevent it.
 
-Use a transactional outbox where reliable asynchronous publication is required. Consumers must be idempotent; assume at-least-once delivery. A broker such as Kafka/Redpanda is deferred until measured scale/integration need.
+## 8. Resilience and security
 
-### Now
-Bounded timeouts; safe retries with exponential backoff/jitter; idempotency for retried operations; outbox where needed; health/readiness; structured logs/correlation IDs with redaction; encrypted automated database backups; documented retention; one successful restore test.
+**Now:** bounded timeouts, safe retries with backoff/jitter, idempotency, outbox where needed, health/readiness, structured redacted logs, encrypted automated backups and one successful restore test.
 
-### Before pilot
-PITR where supported; actionable monitoring/alerts; justified circuit breakers for external adapters; incident/DR runbooks; tested recovery; dependency/secret scanning; manual clinical/operational continuity procedures.
+**Before pilot:** PITR, actionable alerts, justified adapter circuit breakers, incident/DR runbooks, tested recovery, dependency/secret scanning and manual clinical continuity procedures.
 
-### Before wider real deployment
-Assess multi-AZ application/database deployment, isolated recovery copies, DR drills, network segmentation, security monitoring, capacity and staffing using clinical/operational risk assessment. Bulkheads are not a blanket early requirement for a small monolith; start with timeouts and bounded concurrency.
+**Before wider deployment:** assess multi-AZ HA, isolated recovery copies, DR drills, network segmentation, monitoring, capacity and staffing using clinical/operational risk. Bulkheads are not a blanket early requirement for a small monolith.
 
-Replication is not backup. RPO/RTO remain provisional until derived from business impact and clinical safety assessment. Do not claim resilience/availability beyond tested evidence.
+Graceful degradation: email failure must not block clinical records; AI failure must not block core care; payment failure must not corrupt invoices or records; video failure must not corrupt consultation state. RPO/RTO are unvalidated until risk-assessed and tested.
 
-Graceful degradation: email failure does not block clinical record access; AI failure does not block core workflows; payment provider failure does not corrupt invoices/records; video failure does not corrupt consultation state; one provider outage must not cascade into unrelated modules.
+## 9. UK-first governance
 
-## 9. Security, privacy and UK-first governance
+Use synthetic data in development/UAT. Complete a DPIA before real patient data. Define retention and secure disposal, SAR export process, and a living clinical hazard log. Assess UK GDPR, Data Protection Act 2018, applicable NHS requirements, DTAC and DCB0129/DCB0160 according to intended purpose and deployment. These are assessment obligations, not claims of compliance.
 
-Use least privilege, deny-by-default, MFA for clinicians/admins before real deployment, secure session/token design, secret management, encryption in transit/at rest, rate limiting, dependency/container scanning, audit monitoring and incident response.
+Nigeria is a later market requiring separate data-protection, healthcare, hosting, payment and operational assessment. Do not assume UK controls alone satisfy another jurisdiction. HIPAA is outside initial scope unless a US market is later pursued.
 
-Use synthetic data in development/UAT. Complete a DPIA before real patient data. Define retention and secure disposal (including backups and derived data), subject access request export process, and a living clinical hazard log from design stage. Assess UK GDPR, Data Protection Act 2018, relevant NHS requirements, DTAC and DCB0129/DCB0160 applicability according to intended purpose and deployment. These are assessment obligations, not checkboxes satisfied by architecture.
+## 10. Deferred does not mean abandoned
 
-Nigeria expansion requires a separate assessment of data protection, healthcare, hosting, payments and operations. Do not assume UK controls alone satisfy another jurisdiction. HIPAA is not an initial market requirement unless the product later enters a US scope.
+Python AI, FHIR, Rust, streaming, offline, native mobile, cloud-native operations and multi-market expansion remain target capabilities. Their implementation requires a concrete use case, acceptance criteria, operational owner, security/privacy/clinical safety assessment and (for material architecture changes) an ADR. Do not introduce them merely to demonstrate technology.
 
-## 10. Deferred technology and non-goals for Phase 1
+## 11. Evidence and status
 
-Not Phase 1 dependencies:
-- Microservice extraction.
-- Rust edge/synchronisation services.
-- Python/FastAPI AI services.
-- Kafka/Redpanda.
-- Kubernetes/Terraform production estate.
-- Advanced offline clinical data synchronisation.
-- Full FHIR implementation.
-- Generic internal chat.
-- Video conferencing built in-house.
-- Advanced accounting ledger or selected payment gateway.
-
-Introduce each only with a concrete use case, acceptance criteria, operational owner and ADR update.
-
-## 11. Evidence and definition of done
-
-Do not confuse documented intention with implementation. A change is complete only when acceptance criteria, tests, relevant build/check output, security/tenant review and documentation are addressed. Required early evidence:
-- clean-checkout CI build/test;
-- module boundary violation fails CI;
-- tenant isolation test;
-- clinical write-path audit test;
-- one successful backup restore test;
-- first end-to-end workflow test using synthetic data.
-
-No claim of production readiness, regulatory compliance, clinical safety assurance, uptime, RPO/RTO or scalability without evidence and appropriate formal review.
+Distinguish proposed, accepted, implemented, tested, verified and production-ready. A green local build is not clinical validation, regulatory compliance or production readiness. Each delivered capability needs acceptance criteria and evidence appropriate to its risk.
