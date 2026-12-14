@@ -1,32 +1,38 @@
 # Architecture Decision Register — Telemedicine Platform V2
 
-**Status:** Active working baseline  
-**Date:** 14 December 2026  
-**Initial market:** United Kingdom; Nigeria is a later, separately assessed expansion.
+**Status:** Authoritative working register  
+**Initial market:** United Kingdom; Nigeria is a later, separately assessed expansion.  
+**Updated:** 14 December 2026
 
-This register supersedes conflicting technology and sequencing statements in earlier V2 architecture material. The earlier register is retained in Git history. Future changes to accepted decisions require a new ADR or an explicit superseding decision.
+This register and the linked ADRs are the current source of truth for V2. They supersede conflicting implementation choices in older documents. Earlier material remains in Git history and its strategic ideas are retained in the Master Architecture where still relevant.
 
 ## Accepted decisions
 
-| ID | Decision | Status |
+| ADR | Decision | Status |
 |---|---|---|
-| ADR-001 | Java + Spring Boot modular monolith; PostgreSQL | Accepted |
-| ADR-002 | Tenant ownership, MPI, consent and shared audit are foundational | Accepted foundations |
-| ADR-003 | Integrations use provider adapters; vendors remain unselected | Accepted boundary |
-| ADR-004 | Tiered resilience baseline | Accepted baseline; RPO/RTO provisional |
-| ADR-005 | Consultation participant model; no generic chat in Release 1 | Accepted scope |
-| ADR-006 | React web application, mobile-first patient experience | Direction accepted; detailed client implementation to validate |
+| [ADR-001](ADR-001-backend-and-modular-architecture.md) | Java + Spring Boot modular monolith for core; PostgreSQL authoritative | Accepted |
+| [ADR-002](ADR-002-tenancy-identity-consent-audit.md) | Tenant ownership, MPI, consent and shared audit are foundational | Accepted foundations |
+| [ADR-003](ADR-003-external-integrations.md) | Provider-neutral adapters for specialist integrations | Accepted boundary; vendors deferred |
+| [ADR-004](ADR-004-resilience-and-operational-continuity.md) | Tiered resilience and recovery baseline | Accepted; RPO/RTO unvalidated |
+| [ADR-005](ADR-005-consultations-and-communication-scope.md) | Explicit consultation participants; no generic chat in Release 1 | Accepted scope |
+| ADR-006 | React web client; patient experience mobile-first; API-first | Direction accepted; implementation details may evolve |
 
-## Superseded / deferred directions
+## Strategic capabilities retained in target architecture
 
-- The previous TypeScript/Node core direction is superseded by ADR-001. TypeScript may still be used for the React frontend.
-- Microservice extraction, Rust edge services, Python AI services, Kafka/Redpanda, Kubernetes, regional deployment cells and advanced offline synchronisation are future options, not Phase 1 dependencies.
-- The transactional outbox is a baseline capability for reliable asynchronous hand-off where needed; it does not imply that a broker is required.
-- FHIR R4 interoperability remains a strategic direction. Profiles and implementation guides are deferred until the target UK interoperability use cases and partners are known.
-- Billing is a thin local domain; payment gateway selection is deferred.
-- Video and notification delivery providers are deferred behind adapters.
-- UK-first is the initial regulatory and operational context. Nigeria requires a separate assessment; do not apply a generic multi-jurisdiction compliance claim.
+Python AI services, FHIR interoperability, Rust edge/synchronisation workloads, event streaming, advanced offline capability, native mobile, cloud-native deployment, Kubernetes, and multi-market support remain part of the long-term target where justified. Their sequencing is controlled by the roadmap. They are not cancelled by the Java core decision.
 
-## Rules for future decisions
+## Explicitly deferred, not rejected
 
-An ADR records context, decision, alternatives, consequences, security/privacy/clinical safety impact, implementation/verification evidence, date and reviewers. Label decisions **proposed**, **accepted**, **superseded** or **rejected**. Do not label an unimplemented decision as implemented or production-ready.
+- Python AI gateway/clinical AI and RAG: later workstream; isolated from the Java core.
+- FHIR R4 resource mapping, UK profiles and partner exchange: strategic interoperability capability; start with FHIR-aware boundaries and use cases.
+- Rust edge/sync and telemetry: later, when offline/edge or performance needs are demonstrated.
+- Kafka/Redpanda: later event transport; transactional outbox and versioned event contracts come first.
+- Redis: add only for a measured cache, coordination or rate-limit requirement.
+- Kubernetes/Terraform and multi-region topology: later operational scale.
+- Advanced offline clinical synchronisation: later, with domain-specific conflict and device-security design.
+- Video, payment, messaging and storage vendors: select after UK-first diligence.
+- Microservice extraction: only when independent scaling, deployment, ownership or fault isolation justifies it.
+
+## Change control
+
+A material architecture change requires a new or superseding ADR with context, decision, alternatives, consequences, security/privacy/clinical safety impact, implementation/verification evidence and status. Do not silently contradict accepted decisions. Label items proposed, accepted, implemented, verified or production-ready accurately.
