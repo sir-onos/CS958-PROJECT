@@ -15,7 +15,8 @@
 
 | Technology / area | Intended use | Learning objective | Gate before adoption |
 |---|---|---|---|
-| TypeScript / Node.js | Core API and domain modules | Strong typing, modular architecture, async services | Core tests, module boundaries and maintainability |
+| Java / Spring Boot | Core API and domain modules | Domain modelling, transactions, modular architecture, security and testing | Core tests, enforced module boundaries and maintainability |
+| TypeScript / React | Web client and shared frontend contracts | Strict typing, component architecture and API integration | Accessible role-based workflows and contract alignment |
 | React / PWA | Patient, clinician and admin web experience | Responsive and role-based client architecture | Usability, accessibility and security review |
 | PostgreSQL | Authoritative transactional store | Relational modelling, constraints, transactions, migrations | Data model review and migration tests |
 | OpenAPI / Zod | API and runtime contracts | Contract-first design and validation | Contract consistency and generated-client checks |
@@ -48,7 +49,7 @@
 
 ## 4. Suggested initial learning sequence
 
-1. Monorepo and TypeScript engineering foundations.
+1. Java/Spring Boot backend foundations and React/TypeScript client engineering.
 2. PostgreSQL schema design, transactions and migrations.
 3. Modular monolith boundaries and API contracts.
 4. Outbox, idempotency and reliable background processing.
