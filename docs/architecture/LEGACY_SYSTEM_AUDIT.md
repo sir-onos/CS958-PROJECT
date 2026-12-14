@@ -15,7 +15,7 @@ Confirmed high-impact source issues:
 - The patient calendar renders static November 2024 markup; its appointment fetch is used only to calculate a count. No clinician calendar implementation was found.
 - Authentication, authorization, CORS, and response data handling are inconsistent across services.
 
-The target V2 architecture intentionally changes from the dissertation's distributed prototype to a TypeScript modular monolith with PostgreSQL authoritative for core transactions. This audit does not recommend copying the legacy service/database split into V2.
+The target V2 architecture intentionally changes from the dissertation's distributed prototype to a Java/Spring Boot modular monolith with PostgreSQL authoritative for core transactions. TypeScript remains appropriate for the React web client. The long-term target also retains separate Python AI, FHIR interoperability, Rust edge/offline and event-driven capabilities as phased workstreams. This audit does not recommend copying the legacy service/database split into V2.
 
 ## 2. Repository and service inventory
 

@@ -1,201 +1,70 @@
 # Implementation Roadmap — Telemedicine Platform V2
 
-**Status:** Agreed phased programme; sequencing may be refined after Phase 0  
-**Principle:** The roadmap is ambitious, but the core product must remain independently deliverable.
+**Status:** Active phased delivery plan  
+**Initial market:** UK; Nigeria later with separate assessment  
+**Principle:** Preserve the full target vision while building a small, dependable core first.
 
-## Phase 0 — Discovery and technical audit
+## Workstream model
 
-**Goal:** Establish what exists and what can be reused.
+- **A — Core healthcare product:** identity/MPI, tenancy, consent, audit, scheduling, consultations, clinical records, pharmacy, billing and operations.
+- **B — Platform foundation:** Java/Spring Boot, PostgreSQL, module enforcement, API contracts, security, CI, migrations, backups, observability and deployment.
+- **C — Strategic capabilities:** Python AI, FHIR, Rust edge/offline, streaming, mobile, provider integrations, cloud scale and later markets.
 
-- Inventory frontend, backend services, routes, APIs and dependencies.
-- Map authentication, authorisation, databases, identifiers and integrations.
-- Trace appointment, consultation and clinical note workflows end to end.
-- Review tests, UAT evidence, deployment and environment configuration.
-- Confirm known defects, including TCID2, TCID3 and TCID4.
-- Produce legacy-to-target mapping, defect register and migration options.
+Workstreams A and B establish the platform. Workstream C remains in the target architecture and is introduced incrementally when prerequisites and use cases are ready.
 
-**Exit criteria:** Audit reviewed; major unknowns and migration risks documented; no destructive changes made.
+## Phase 0 — Repository and legacy discovery
+Static source audit has been recorded in `LEGACY_SYSTEM_AUDIT.md`; runtime and data verification remain outstanding. Preserve legacy code. Verify local clone, branch, environment, tests and data ownership before migration. TCID2, TCID3 and TCID4 are source-level findings, not reproduced runtime tests.
 
-## Phase 1 — Engineering skeleton
+**Exit:** local repository baseline and risks recorded; no destructive changes.
 
-**Goal:** Establish a maintainable repository and reproducible developer workflow.
+## Phase 1 — Documentation alignment and Spring skeleton (next)
+- Make the ADR register, Master Architecture, Codex instructions, engineering standards and roadmap consistent.
+- Keep the existing repository layout; do not create a second V2 tree.
+- Pin supported Java/Spring versions and select Flyway or Liquibase.
+- Add minimal Spring Boot API under `apps/api`.
+- Add local PostgreSQL Compose, first migration, health/readiness and OpenAPI.
+- Add JUnit 5, Testcontainers, Spring Modulith verification and ArchUnit.
+- Add CI from a clean checkout.
+- Prove a forbidden module dependency fails CI.
+- Add automated encrypted backup and record one successful restore test.
 
-Proposed monorepo layout:
+**Exit:** clean checkout builds; app and database start locally; migration applies; DB integration test passes; module boundary violation fails CI; restore test has evidence.
 
-```text
-telemedicine-platform/
-  apps/
-    web/                 # patient, clinician and admin route areas initially
-    api/
-    mobile/patient-app/  # future app; may remain a placeholder
-  packages/
-    contracts/
-    api-client/
-    validation/
-    config/
-    typescript-config/
-    eslint-config/
-    test-utils/
-  services/
-    rust/
-      edge-sync/
-      telemetry-ingestor/
-      shared/
-    python/
-      ai-gateway/
-      clinical-ai/
-      evaluation/
-      shared/
-  infrastructure/
-    docker/
-    compose/
-    kubernetes/
-    terraform/
-    monitoring/
-    security/
-  database/
-    migrations/
-    schema/
-    seeds/
-  docs/
-  scripts/
-  tests/
-  tools/
-```
+## Phase 2 — Security and tenancy foundation
+Tenant/membership model, server-derived tenant context, tenant-scoped access, deny-by-default authorisation, MFA plan for clinician/admin accounts. Test cross-tenant isolation.
 
-Tooling candidates: pnpm workspaces, Turborepo, TypeScript strict mode, ESLint, Prettier, Vitest or Jest, Playwright, Docker Compose and GitHub Actions. Confirm compatibility and current supported versions before pinning.
+**Exit:** tenant A cannot access tenant B data in automated tests.
 
-**Build only:** workspace setup, app entry points, configuration validation, health/readiness endpoints, PostgreSQL connectivity, basic tests, lint/typecheck/build CI, `.env.example`, README and docs.
+## Phase 3 — MPI, consent and shared audit
+Minimal patient identity model with internal ID, external identifiers, assigning authority and provenance; duplicate warnings and controlled link history. Consent model and point-of-use enforcement. Shared audit for relevant access and clinical writes. Maintain clinical hazard log.
 
-**Do not build yet:** full UI, auth workflows, appointment logic, AI, Rust sync, Kafka consumers, FHIR implementation or production Kubernetes.
+**Exit:** patient identity operations are tenant-scoped, consent-aware, auditable and tested.
 
-**Exit criteria:** clean install; API and web app start; Compose database starts; health checks work; tests/lint/typecheck/build pass; CI is green; no secrets committed.
+## Phase 4 — First end-to-end clinical workflow
+Select one narrow workflow after reviewing UI and API requirements. Candidate: authorised staff member searches/registers a synthetic patient, books an appointment, retrieves consistent schedule state and completes an authorised consultation documentation action with audit. Include validation, permission, failure and idempotency tests. Address TCID2/TCID3/TCID4 as regression scenarios where in scope.
 
-## Phase 2 — Database and architecture foundations
+**Exit:** one complete UI-to-database workflow passes locally and in CI.
 
-- Finalise domain boundaries and table ownership.
-- Design initial PostgreSQL schema and migrations.
-- Establish transaction, repository and test-data conventions.
-- Implement audit foundation and transactional outbox.
-- Define API/event contract versioning.
-- Plan and test legacy data migration.
+## Phase 5 — Core product expansion
+Practitioner/organisation operations, scheduling refinements, consultation participants, clinical records, prescription foundations, pharmacy workflows and basic notifications. No generic chat. Keep payment and video behind adapters; vendor selection follows UK-first diligence.
 
-**Exit criteria:** schema reviewed; migration and rollback approach tested on synthetic/representative data; module boundaries enforced.
+## Phase 6 — Interoperability and external integrations
+Implement FHIR R4 mapping/validation for selected UK use cases and partner profiles. Integrate selected video, payment, notification, storage, laboratory or pharmacy providers only when workflows require them. Maintain adapter contract tests and fallback behaviour.
 
-## Phase 3 — Identity and access management
+## Phase 7 — Python AI subsystem
+Introduce a separate Python service boundary for AI gateway, evaluation, summarisation/drafting, document extraction and authorised RAG as validated use cases emerge. Preserve source/model provenance, measure quality, require human review before clinical write-back, and maintain non-AI fallback.
 
-- User identity, roles and permissions.
-- Authentication, session lifecycle and refresh-token strategy.
-- MFA for clinicians and administrators.
-- Patient/tenant isolation and server-side authorisation.
-- Device/session revocation and audit coverage.
+## Phase 8 — Mobile and offline capability
+Evaluate React Native/Expo against validated user needs. Introduce offline workflows incrementally with device identity/revocation, secure storage, versioning, idempotency, domain-specific conflict handling, audit and recovery. Never use generic last-write-wins for clinical records.
 
-**Exit criteria:** security tests demonstrate access boundaries; session and recovery flows reviewed.
+## Phase 9 — Rust edge and event streaming
+Build Rust edge/sync or telemetry components only where resource/performance/deployment requirements justify them. Add Kafka/Redpanda only when throughput, replay, integration or operational requirements exceed the outbox-based approach. Test duplicate, delayed, out-of-order and partition scenarios.
 
-## Phase 4 — Core healthcare workflows
+## Phase 10 — Cloud, security, clinical safety and operations
+Cloud pilot, managed database/object storage, secrets/KMS, network controls, WAF, observability, infrastructure as code, PITR, incident/DR runbooks and tested recovery. Kubernetes, multi-AZ and regional topology follow risk, team capacity and measured need. Complete DPIA, retention/disposal, SAR process, supplier assessment, threat model, clinical hazard/safety work and applicable UK regulatory assessments before real deployment.
 
-- Patient profile and consent.
-- Practitioner/clinic foundations.
-- Availability, appointment booking and rescheduling.
-- Consultation lifecycle.
-- Clinical notes and encounter closure.
-- Prescriptions and relevant clinical history.
-- Notifications and video integration.
+## Phase 11 — Nigeria and further market expansion
+Conduct separate legal, regulatory, healthcare interoperability, hosting, payment, operational and localisation assessment. Do not assume UK deployment decisions satisfy Nigeria. Reuse shared domain capabilities while allowing market-specific policy and provider configuration.
 
-Prioritise known UAT defects and complete end-to-end journeys rather than disconnected endpoints.
-
-**Exit criteria:** critical workflow tests pass, including note persistence, calendar consistency, duplicate booking prevention and authorisation.
-
-## Phase 5 — Billing and payment foundations
-
-- Service catalogue and configurable pricing.
-- Invoices and invoice items.
-- Payment attempts and provider abstraction.
-- Verified webhooks, idempotency and reconciliation.
-- Refund and audit foundations.
-- Support appropriate free, waived, insurance-pending or subscription scenarios as requirements mature.
-
-**Exit criteria:** duplicate/late webhooks, timeouts and reconciliation scenarios tested; no clinical persistence dependency on gateway availability.
-
-## Phase 6 — Client applications and UI/UX
-
-This phase is intentionally not designed in detail yet. First stabilise domain workflows and API contracts, then define user journeys and design systems.
-
-- Patient mobile-first PWA.
-- Clinician desktop-first console.
-- Admin portal.
-- Accessibility, responsive behaviour and usability testing.
-- Native app decision based on validated requirements.
-
-**Exit criteria:** role-specific end-to-end journeys pass on supported devices and browsers; accessibility and usability issues tracked.
-
-## Phase 7 — AI engineering
-
-- Python AI gateway and provider abstraction.
-- Structured clinical drafting and summarisation assistance.
-- Authorised RAG retrieval.
-- Coding suggestions and patient communication assistance.
-- Evaluation datasets, human review and provenance.
-- Failure/fallback behaviour and privacy assessment.
-
-**Exit criteria:** no autonomous clinical write; approval and provenance controls tested; evaluation results reviewed.
-
-## Phase 8 — Distributed systems and Rust
-
-- Edge gateway and sync protocol.
-- Idempotent mutation processing.
-- Versioning and conflict workflow.
-- Telemetry ingestion where justified.
-- Redpanda/Kafka event streaming when load or integration needs justify it.
-- Network-failure and recovery testing.
-
-**Exit criteria:** sync and event processing meet explicit correctness and recovery criteria under failure injection; Rust components remain optional to core operation.
-
-## Phase 9 — Cloud and infrastructure engineering
-
-- Container build and deployment.
-- Cloud pilot environment.
-- Managed database and object storage.
-- Secrets/KMS, WAF and network controls.
-- OpenTelemetry-compatible metrics, logs and traces.
-- Terraform and Kubernetes when operational needs justify them.
-- Backup, restore, capacity and cost testing.
-
-**Exit criteria:** reproducible deployment and restore; operational runbooks; measured capacity and cost assumptions.
-
-## Phase 10 — Security, clinical safety and compliance
-
-- Threat model and security testing.
-- DPIA and data-flow mapping.
-- Retention, rights requests and incident response.
-- Supplier and processor assessments.
-- Clinical hazard log and safety case work where applicable.
-- Assess relevant jurisdictional and NHS requirements.
-- Penetration testing and remediation.
-
-**Exit criteria:** formal reviews completed for the intended deployment scope; unresolved risks explicitly accepted or release-blocking.
-
-## Phase 11 — Production validation and launch
-
-- End-to-end regression and load tests.
-- Backup restore and disaster recovery exercises.
-- Monitoring, alerting and on-call procedures.
-- Clinical downtime and support procedures.
-- Pilot rollout, feedback and staged release.
-- Go/no-go review against defined evidence.
-
-**Exit criteria:** operational, clinical, security, privacy and business owners approve the defined release scope.
-
-## Cross-phase release discipline
-
-Each phase should have:
-
-- A scoped objective.
-- Explicit dependencies.
-- Acceptance criteria.
-- Tests and evidence.
-- Security/privacy/clinical safety review proportionate to risk.
-- Documentation updates.
-- A rollback or recovery approach where applicable.
-
-Parallel learning work is encouraged, but unfinished advanced services must not block core development.
+## Release discipline
+Each phase has objective, dependencies, acceptance criteria, tests/evidence, security/privacy/clinical safety review, documentation and rollback/recovery thinking. Advanced capabilities are retained in the roadmap but must not block the core walking skeleton. No production-readiness or compliance claim from a green local build.

@@ -1,16 +1,24 @@
 # Telemedicine Platform V2
 
-**Status:** Phase 1 structure scaffold. No V2 application workflows are implemented in this branch.
+**Status:** Phase 1 structure scaffold. No V2 application workflows are implemented yet.
 
-This branch retains the dissertation implementation in `BACKEND/` and `frontend/` for audit and migration reference. The V2 workspace is being established in the approved modular-monolith direction. See [architecture and handover documents](docs/architecture/README_HANDOVER.md).
+This branch preserves the dissertation implementation in `BACKEND/` and `frontend/` for audit and migration reference. V2 starts with a Java/Spring Boot modular monolith and PostgreSQL for core transactions, with a React/TypeScript web client.
 
-## V2 structure
+## Strategic direction
 
-- `apps/`: web, API, and future patient mobile app
-- `packages/`: shared contracts, validation, configuration and tooling packages
-- `services/`: optional Python and Rust workloads, kept separate from the core
-- `database/`: planned schema, migrations and synthetic seeds
-- `infrastructure/`: local development and later deployment/operations assets
-- `docs/architecture/`: V2 handover, architecture, ADRs, roadmap, standards and legacy audit
+The long-term target remains mobile-first, API-first, AI-enabled and interoperable. Python AI, FHIR, Rust edge/offline, event streaming, native mobile, cloud-native deployment and future multi-market support remain in the Master Architecture and roadmap. They are phased, not cancelled.
 
-PostgreSQL is the approved target for core transactional data. Exact framework versions, package manager, schema, and deployment choices remain subject to Phase 0 discovery and open ADRs. Empty directories contain placeholders only. No dependencies, application code, database migrations, or workflows have been added.
+## Existing V2 layout
+
+- `apps/api`: Java/Spring Boot core API (to be implemented)
+- `apps/web`: React web client
+- `apps/mobile`: future native patient app
+- `packages`: shared frontend contracts/tooling where appropriate
+- `services/python`: future AI workloads
+- `services/rust`: future edge/sync or telemetry workloads
+- `database/migrations`: core schema migrations
+- `infrastructure/compose`: local development services
+- `infrastructure`: future deployment, security and observability assets
+- `docs/architecture`: authoritative vision, ADRs, roadmap and standards
+
+Empty directories are placeholders, not implemented components. Do not create a parallel V2 directory tree. Read `AGENTS.md` and `docs/architecture/README_HANDOVER.md` before implementation.

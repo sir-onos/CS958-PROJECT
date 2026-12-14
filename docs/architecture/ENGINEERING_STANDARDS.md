@@ -1,146 +1,110 @@
 # Engineering Standards — Telemedicine Platform V2
 
-**Status:** Initial standards baseline; refine after Phase 0 and Phase 1.
+**Scope:** Engineering rules for the current Java/Spring Boot core, React/TypeScript client and future bounded services.
 
-## 1. General engineering rules
-
-- Prefer simple, explicit designs over clever abstractions.
-- Keep changes small, reviewable and independently testable.
-- Do not add a dependency without a reason.
-- Do not silently change public API or event contracts.
-- Do not introduce a new service or database without an ADR.
-- Keep core application startup independent of optional AI, Rust, Redis and broker services.
+## 1. General
+- Prefer simple, explicit, reviewable designs.
+- Keep changes small and independently testable.
+- Do not add dependencies, services, databases or infrastructure without a concrete reason.
 - Never commit secrets, real patient data, private keys or production dumps.
 - Use synthetic data in development and UAT.
+- Keep the core independently runnable without Python AI, Rust, Redis, Kafka/Redpanda, video/payment providers or Kubernetes.
 
-## 2. Repository and Git
+## 2. Backend — Java/Spring Boot
+- Use supported, pinned Java and Spring Boot versions; record toolchain and build wrapper.
+- Keep controllers thin; put use cases in application services and domain rules in domain code.
+- Validate all untrusted input at boundaries (Bean Validation or justified equivalent).
+- Use explicit transaction boundaries and clear error responses.
+- Avoid arbitrary cross-module dependencies and cross-module table writes.
+- Use Spring Modulith verification and ArchUnit rules in CI.
+- Keep vendor SDKs and external payloads in adapters.
+- Do not add a second backend implementation in TypeScript.
 
-- Protect `main`; use feature branches and pull requests.
-- Use descriptive branch names, e.g. `feature/identity-foundation`, `fix/calendar-hydration`.
-- Keep commits focused and explain intent.
-- Require CI checks before merge.
-- Do not force-push shared branches without agreement.
-- Do not run destructive migrations or bulk data transformations without an explicit plan and backup.
-- Review generated code and lockfile changes.
+## 3. Frontend — React/TypeScript
+- Use strict TypeScript settings for frontend code.
+- Keep domain rules out of presentational components.
+- Validate API responses and user input at trust boundaries.
+- Use generated or contract-aligned API clients where practical.
+- Enforce all permissions server-side; hidden UI controls are not access control.
+- Avoid storing sensitive tokens or clinical data in insecure browser storage.
 
-## 3. TypeScript and application structure
+## 4. Future Python and Rust services
+- Python is the intended ecosystem for dedicated AI/ML workloads.
+- Rust may be used for bounded edge/sync or telemetry workloads when justified.
+- Services communicate through documented, versioned contracts; do not share database writes.
+- Each service must be optional to core operation unless an explicit ADR says otherwise.
+- Provide health, observability, authentication, timeouts, idempotency and failure behaviour.
 
-- Enable strict TypeScript settings.
-- Validate untrusted input at system boundaries.
-- Keep domain rules out of controllers and UI components.
-- Keep persistence details behind module-owned interfaces.
-- Avoid arbitrary cross-module table writes.
-- Use explicit error types and consistent API error responses.
-- Fail fast on invalid required configuration.
-- Use dependency injection only where it improves testability or boundary control.
+## 5. APIs, events and FHIR
+- Document HTTP APIs with OpenAPI and version breaking changes.
+- Define event ownership, unique event ID, schema version and idempotent consumers.
+- Use transactional outbox for durable asynchronous hand-off where needed.
+- Assume at-least-once delivery; tolerate duplicates and out-of-order events.
+- Keep internal domain models distinct from FHIR resources and external contracts.
+- FHIR mappings/profiles must be tied to actual interoperability use cases and validated against selected implementation guides.
 
-## 4. API and event contracts
-
-- Document HTTP APIs with OpenAPI.
-- Validate runtime inputs with Zod or an agreed equivalent.
-- Version breaking changes.
-- Standardise authentication, authorisation, pagination, filtering and error responses.
-- Use idempotency keys for operations where retries could duplicate business effects.
-- Give events unique IDs, schema versions and clear ownership.
-- Assume events can be delivered more than once.
-- Consumers must be idempotent and observable.
-- Do not put secrets or unnecessary clinical data in events or logs.
-
-## 5. Database and transactions
-
-- PostgreSQL is the intended authoritative store for core transactions.
-- Each module owns its schema/tables and writes.
-- Use migrations checked into version control.
-- Enforce integrity with database constraints where appropriate.
-- Use transactions for genuinely atomic operations.
+## 6. Database and data integrity
+- PostgreSQL is authoritative for core transactional data.
+- Use version-controlled migrations and database constraints where appropriate.
+- Document module/schema/table ownership.
+- Every tenant-owned row has explicit tenant ownership; global-data exceptions are documented.
+- Preserve patient identity provenance and clinical authorship/history.
+- Never silently overwrite clinical records or auto-merge uncertain patient identities.
 - Keep external network calls outside database transactions.
-- Use the transactional outbox for durable event publication.
-- Include rollback/recovery considerations for migrations.
-- Avoid destructive schema changes without a staged migration plan.
+- Plan staged, reversible migrations; do not run destructive transformations without approval and backup.
 
-## 6. Clinical data and audit
+## 7. Security, privacy and audit
+- Least privilege, deny-by-default and server-side authorisation.
+- Tenant and patient isolation tests are mandatory.
+- Clinician/admin MFA before real deployment.
+- Secrets outside source control; use managed secrets/key management in deployed environments.
+- TLS and encryption at rest appropriate to deployment.
+- Audit in-scope sensitive access and material changes; do not log secrets or full clinical payloads.
+- DPIA before real patient data; define retention/disposal and SAR export process.
+- Maintain a living clinical hazard log.
+- An append-only table alone is not proof of tamper-proof audit.
 
-- Preserve provenance and authorship.
-- Version clinical notes and preserve relevant history.
-- Do not silently overwrite conflicting clinical data.
-- Apply explicit authorisation at every read/write boundary.
-- Minimise sensitive data in logs, traces and error messages.
-- Audit access and material changes proportionately.
-- An append-only table alone is not proof of immutable audit history.
-- Define retention and deletion rules with legal/privacy input.
-
-## 7. Authentication and security
-
-- Enforce authorisation server-side; hiding UI controls is not access control.
-- Apply least privilege and tenant/patient isolation.
-- Use MFA for clinician and admin accounts.
-- Use short-lived access tokens and rotating refresh tokens if token-based auth is selected.
-- Provide session expiry and device/session revocation.
-- Do not store sensitive tokens in localStorage.
-- Use managed secrets and key-management services in deployed environments.
-- Apply TLS and encryption at rest.
-- Run dependency, secret, static and dynamic security checks as appropriate.
-- Threat-model offline devices, shared devices and local data.
-
-## 8. AI engineering
-
-- Route AI requests through a dedicated gateway/provider abstraction.
+## 8. AI safety
 - Treat model output as untrusted input.
 - Validate structured output against schemas.
+- Preserve source content/provenance and model/version.
+- Enforce authorisation during retrieval.
 - Require authorised human review before clinical write-back.
-- Preserve source content and AI provenance.
-- Enforce access control during retrieval, not only after generation.
-- Evaluate quality and safety on representative datasets.
+- Evaluate quality and safety on representative, governed datasets.
 - Provide a non-AI fallback for core workflows.
-- Avoid logging prompts or outputs containing patient data unless explicitly approved and protected.
 
 ## 9. Offline and distributed systems
-
 - Every sync mutation needs identity, version and idempotency metadata.
-- Use explicit sync states and visible error handling.
-- Conflict policies must be domain-specific.
-- HLC timestamps are ordering aids, not clinical authority.
+- Conflict policies are domain-specific; no blanket last-write-wins for clinical records.
 - Design for duplicate, delayed and out-of-order delivery.
-- Support device revocation and stolen-device procedures.
-- Test network partitions, retries, partial sync and process restarts.
-- Never use last-write-wins indiscriminately for clinical records.
+- Include device revocation and lost/stolen-device procedures.
+- Browser storage is not automatically encrypted.
+- Test partitions, retries, partial sync and process restarts before enabling offline clinical workflows.
 
 ## 10. Testing
-
-Expected test layers:
-
 - Unit tests for domain rules.
-- Integration tests for database and service adapters.
-- Contract tests for APIs and events.
-- End-to-end tests for critical user journeys.
-- Concurrency tests for booking and idempotency.
-- Failure-injection tests for workers, network and provider outages.
-- Security tests for authorisation and data isolation.
-- Migration tests using representative synthetic data.
+- Integration tests for database and adapters.
+- Contract tests for APIs/events/FHIR mappings.
+- End-to-end tests for critical journeys.
+- Security tests for tenant, patient and role boundaries.
+- Concurrency/idempotency tests for booking and writes.
+- Failure-injection tests for external dependencies and asynchronous workers.
+- Migration tests using synthetic data.
+- Developer writes or actively reviews tests for clinical write paths.
+Coverage percentage is not proof of correctness.
 
-Critical acceptance areas include note persistence, calendar consistency, duplicate booking prevention, patient isolation, prescription conflicts, payment webhook idempotency and offline sync reconciliation.
+## 11. Resilience and operations
+- Bounded timeouts; safe retries with backoff/jitter; idempotency.
+- Structured logs with correlation IDs and sensitive-data redaction.
+- Health/readiness and actionable monitoring.
+- Automated encrypted backups, documented retention and tested restore.
+- Replication is not backup.
+- Define RPO/RTO from business/clinical risk; test before making claims.
+- Maintain incident, downtime and recovery procedures appropriate to deployment.
 
-Coverage percentages are indicators, not proof of correctness.
-
-## 11. Observability and operations
-
-- Use structured logs with correlation/request IDs.
-- Avoid sensitive payloads in logs.
-- Instrument service health, latency, error rates, queue lag and sync failures.
-- Use traces across asynchronous boundaries where practical.
-- Define actionable alerts and runbooks.
-- Define and test backup, restore, RPO and RTO before making resilience claims.
-- Track infrastructure cost drivers, especially video, storage, egress, logs and managed services.
-
-## 12. Documentation
-
-Update relevant docs when changing:
-- Architecture or domain boundaries.
-- API/event contracts.
-- Database schema or migrations.
-- Security/privacy behaviour.
-- Operational procedures.
-- Deployment requirements.
-- Known defects and accepted risks.
-
-Use ADRs for material architecture decisions. Mark proposals and implemented features distinctly.
+## 12. Git and documentation
+- Work on feature branches and pull requests; protect the V2 baseline and master.
+- Preserve uncommitted changes; no force-push or destructive rewrite without approval.
+- Keep commits focused; review generated code and dependency changes.
+- Update ADRs for material decisions and docs for API/schema/security/operational changes.
+- Distinguish proposed, accepted, implemented, tested, verified and production-ready.
