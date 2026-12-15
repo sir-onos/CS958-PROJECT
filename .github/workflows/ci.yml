@@ -23,4 +23,4 @@ jobs:
           cache: maven
       - name: Verify API, database migration, and module boundaries
         working-directory: apps/api
-        run: sh ./mvnw --batch-mode --no-transfer-progress verify
+        run: sh ../../mvnw --batch-mode --no-transfer-progress verify
