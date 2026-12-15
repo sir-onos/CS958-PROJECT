@@ -1,0 +1,15 @@
+# Java and Maven build output
+**/target/
+.mvn/wrapper/maven-wrapper.jar
+.mvn/wrapper/MavenWrapperDownloader.class
+
+# Local environment and database artifacts
+.env
+.env.*
+!.env.example
+*.dump
+*.backup
+*.dump.enc
+*.hmac
+*.sql.gz
+
