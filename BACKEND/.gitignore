@@ -1,2 +1,7 @@
 node_modules/
 
+
+# Local environment files. Commit .env.example only, with no real values.
+.env
+.env.*
+!.env.example
