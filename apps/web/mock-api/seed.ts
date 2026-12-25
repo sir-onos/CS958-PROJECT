@@ -16,6 +16,16 @@ export interface Appointment {
   kind: AppointmentKind; channel: Channel; bookedOnline: boolean; bookedOn: string;
   privateNote: string | null; note: Note | null;
 }
+export interface CallRecord {
+  open: boolean; attempt: number;
+  /** A new random name for each attempt, so an old pass never opens the new room. */
+  room: string;
+  encryptionKey: string;
+  /** The supplier carrying the call, or null when it is on the phone. */
+  supplierId: string | null;
+  /** Suppliers already used in this call, so that moving on never goes back to one that failed. */
+  tried: string[];
+}
 export interface Caller {
   displayName: string; personId: string; isPatient: boolean;
   staff: { clinicId: string; permissions: string[]; clinicianId: string | null } | null;
@@ -23,6 +33,8 @@ export interface Caller {
 export interface State {
   today: string; clinics: Clinic[]; clinicians: Clinician[]; patients: Patient[]; slots: Slot[];
   appointments: Appointment[]; bookings: Map<string, { body: string; appointmentId: string }>;
+  /** By appointment. No entry until the clinician first starts a call. */
+  calls: Map<string, CallRecord>;
 }
 
 const uuid = (group: number, n: number) =>
@@ -93,7 +105,7 @@ export function createState(today: string): State {
       { id: uuid(4, 2), clinicId: RIVERSIDE, personId: AMARA, name: 'Amara Okafor', dateOfBirth: '1992-03-12', phone: '020 7946 0105', clinicNumber: 'RP-0031', allergies: [], visits: [] },
       { id: uuid(4, 3), clinicId: HARBOUR, personId: BEN, name: 'Ben Carter', dateOfBirth: '1985-07-02', phone: '020 7946 0106', clinicNumber: 'HS-20418', allergies: [], visits: [] },
     ],
-    slots: [], appointments: [], bookings: new Map(),
+    slots: [], appointments: [], bookings: new Map(), calls: new Map(),
   };
 
   const add = (slot: Slot, patientId: string, kind: AppointmentKind, channel: Channel, status: AppointmentStatus) =>

@@ -2,8 +2,8 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { BookAppointmentData, BookAppointmentErrors, BookAppointmentResponses, CancelAppointmentData, CancelAppointmentErrors, CancelAppointmentResponses, GetAvailabilityData, GetAvailabilityErrors, GetAvailabilityResponses, GetClinicalViewData, GetClinicalViewErrors, GetClinicalViewResponses, GetMeData, GetMeErrors, GetMeResponses, GetScheduleData, GetScheduleErrors, GetScheduleResponses, ListMyAppointmentsData, ListMyAppointmentsErrors, ListMyAppointmentsResponses, ListMyClinicalDayData, ListMyClinicalDayErrors, ListMyClinicalDayResponses, ListMyClinicsData, ListMyClinicsErrors, ListMyClinicsResponses, MarkArrivedData, MarkArrivedErrors, MarkArrivedResponses, MoveAppointmentData, MoveAppointmentErrors, MoveAppointmentResponses, MoveMyAppointmentData, MoveMyAppointmentErrors, MoveMyAppointmentResponses, SaveDraftNoteData, SaveDraftNoteErrors, SaveDraftNoteResponses, SignNoteData, SignNoteErrors, SignNoteResponses, StartConsultationData, StartConsultationErrors, StartConsultationResponses } from './types.gen';
-import { zBookAppointmentResponse, zCancelAppointmentResponse, zGetAvailabilityResponse, zGetClinicalViewResponse, zGetMeResponse, zGetScheduleResponse, zListMyAppointmentsResponse, zListMyClinicalDayResponse, zListMyClinicsResponse, zMarkArrivedResponse, zMoveAppointmentResponse, zMoveMyAppointmentResponse, zSaveDraftNoteResponse, zSignNoteResponse, zStartConsultationResponse } from './zod.gen';
+import type { BookAppointmentData, BookAppointmentErrors, BookAppointmentResponses, CancelAppointmentData, CancelAppointmentErrors, CancelAppointmentResponses, EndCallData, EndCallErrors, EndCallResponses, GetAvailabilityData, GetAvailabilityErrors, GetAvailabilityResponses, GetCallData, GetCallErrors, GetCallResponses, GetClinicalViewData, GetClinicalViewErrors, GetClinicalViewResponses, GetMeData, GetMeErrors, GetMeResponses, GetScheduleData, GetScheduleErrors, GetScheduleResponses, JoinCallData, JoinCallErrors, JoinCallResponses, ListMyAppointmentsData, ListMyAppointmentsErrors, ListMyAppointmentsResponses, ListMyClinicalDayData, ListMyClinicalDayErrors, ListMyClinicalDayResponses, ListMyClinicsData, ListMyClinicsErrors, ListMyClinicsResponses, MarkArrivedData, MarkArrivedErrors, MarkArrivedResponses, MoveAppointmentData, MoveAppointmentErrors, MoveAppointmentResponses, MoveMyAppointmentData, MoveMyAppointmentErrors, MoveMyAppointmentResponses, OpenCallData, OpenCallErrors, OpenCallResponses, SaveDraftNoteData, SaveDraftNoteErrors, SaveDraftNoteResponses, SignNoteData, SignNoteErrors, SignNoteResponses, StartConsultationData, StartConsultationErrors, StartConsultationResponses, SwitchCallData, SwitchCallErrors, SwitchCallResponses } from './types.gen';
+import { zBookAppointmentResponse, zCancelAppointmentResponse, zEndCallResponse, zGetAvailabilityResponse, zGetCallResponse, zGetClinicalViewResponse, zGetMeResponse, zGetScheduleResponse, zJoinCallResponse, zListMyAppointmentsResponse, zListMyClinicalDayResponse, zListMyClinicsResponse, zMarkArrivedResponse, zMoveAppointmentResponse, zMoveMyAppointmentResponse, zOpenCallResponse, zSaveDraftNoteResponse, zSignNoteResponse, zStartConsultationResponse, zSwitchCallResponse } from './zod.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -195,4 +195,58 @@ export const signNote = <ThrowOnError extends boolean = true>(options: Options<S
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Where the call stands. For the appointment's own patient and clinician only.
+ */
+export const getCall = <ThrowOnError extends boolean = true>(options: Options<GetCallData, ThrowOnError>): RequestResult<GetCallResponses, GetCallErrors, ThrowOnError> => (options.client ?? client).get<GetCallResponses, GetCallErrors, ThrowOnError>({
+    responseValidator: async (data) => await zGetCallResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/appointments/{appointmentId}/call',
+    ...options
+});
+
+/**
+ * The clinician starts the call, which lets the patient in
+ */
+export const openCall = <ThrowOnError extends boolean = true>(options: Options<OpenCallData, ThrowOnError>): RequestResult<OpenCallResponses, OpenCallErrors, ThrowOnError> => (options.client ?? client).post<OpenCallResponses, OpenCallErrors, ThrowOnError>({
+    responseValidator: async (data) => await zOpenCallResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/appointments/{appointmentId}/call/open',
+    ...options
+});
+
+/**
+ * Get a pass to connect. Refused until the clinician has started the call.
+ */
+export const joinCall = <ThrowOnError extends boolean = true>(options: Options<JoinCallData, ThrowOnError>): RequestResult<JoinCallResponses, JoinCallErrors, ThrowOnError> => (options.client ?? client).post<JoinCallResponses, JoinCallErrors, ThrowOnError>({
+    responseValidator: async (data) => await zJoinCallResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/appointments/{appointmentId}/call/join',
+    ...options
+});
+
+/**
+ * The clinician moves the call to another video supplier, or to the phone
+ */
+export const switchCall = <ThrowOnError extends boolean = true>(options: Options<SwitchCallData, ThrowOnError>): RequestResult<SwitchCallResponses, SwitchCallErrors, ThrowOnError> => (options.client ?? client).post<SwitchCallResponses, SwitchCallErrors, ThrowOnError>({
+    responseValidator: async (data) => await zSwitchCallResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/appointments/{appointmentId}/call/switch',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The clinician ends the call for everyone
+ */
+export const endCall = <ThrowOnError extends boolean = true>(options: Options<EndCallData, ThrowOnError>): RequestResult<EndCallResponses, EndCallErrors, ThrowOnError> => (options.client ?? client).post<EndCallResponses, EndCallErrors, ThrowOnError>({
+    responseValidator: async (data) => await zEndCallResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/appointments/{appointmentId}/call/end',
+    ...options
 });

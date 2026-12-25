@@ -5,6 +5,7 @@ import { getClinicalView, problemCode, startConsultation, type ClinicalView } fr
 import { ageOn, fullDate, timeOf } from '@/lib/dates';
 import { CHANNEL, KIND } from '@/lib/words';
 import { LoadFailed, Message, ui } from '@/ui';
+import { VideoCall } from '@/video/VideoCall';
 import { NoteEditor } from './NoteEditor';
 import styles from './clinician.module.css';
 
@@ -59,6 +60,7 @@ export function PatientRecord({ id, visit, today, date, timeZone, saveDraftRef, 
       {!data.otherClinicRecordsShown && (
         <Message tone="notice" title="Records from other clinics are not shown"><p>Ask about allergies, medicines and care elsewhere.</p></Message>
       )}
+      {a.channel === 'video' && a.status === 'in_consultation' && <VideoCall appointmentId={id} role="clinician" otherName={a.patient.name} />}
       <div className={styles.record}>
         <div className={styles.primary}>
           <section>

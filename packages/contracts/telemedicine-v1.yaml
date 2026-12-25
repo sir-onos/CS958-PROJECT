@@ -15,6 +15,8 @@ info:
       No request carries a clinic as authority. `clinicId` in a patient path only says which of the
       patient's own clinics to use, and the server checks the link.
     - A record that belongs to another clinic returns 404, never 403, so its existence is not revealed.
+    - Video suppliers can be swapped. Only `CallConnection` differs between them, and it holds no
+      personal details. A supplier is told a random room name and `patient` or `clinician`.
     - Reception never receives the patient's own description of their problem. It is a separate,
       clinical field and is absent from every scheduling response.
 servers:
@@ -26,6 +28,7 @@ tags:
   - name: Patient booking
   - name: Schedule
   - name: Clinical
+  - name: Video call
 
 paths:
   /api/v1/me:
@@ -284,6 +287,85 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         default: { $ref: '#/components/responses/Problem' }
 
+  /api/v1/appointments/{appointmentId}/call:
+    get:
+      operationId: getCall
+      tags: [Video call]
+      summary: Where the call stands. For the appointment's own patient and clinician only.
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      responses:
+        '200': { $ref: '#/components/responses/Call' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/appointments/{appointmentId}/call/open:
+    post:
+      operationId: openCall
+      tags: [Video call]
+      summary: The clinician starts the call, which lets the patient in
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      responses:
+        '200': { $ref: '#/components/responses/Call' }
+        '409':
+          description: The appointment is not a video consultation in progress (`wrong_state`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/appointments/{appointmentId}/call/join:
+    post:
+      operationId: joinCall
+      tags: [Video call]
+      summary: Get a pass to connect. Refused until the clinician has started the call.
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      responses:
+        '200':
+          description: A short-lived pass for this call only
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CallConnection' }
+        '409':
+          description: There is no video call to join now (`wrong_state`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/appointments/{appointmentId}/call/switch:
+    post:
+      operationId: switchCall
+      tags: [Video call]
+      summary: The clinician moves the call to another video supplier, or to the phone
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SwitchCallRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Call' }
+        '409':
+          description: The call has already moved (`changed_elsewhere`), or is not open (`wrong_state`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/appointments/{appointmentId}/call/end:
+    post:
+      operationId: endCall
+      tags: [Video call]
+      summary: The clinician ends the call for everyone
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      responses:
+        '200': { $ref: '#/components/responses/Call' }
+        default: { $ref: '#/components/responses/Problem' }
+
 components:
   securitySchemes:
     session:
@@ -331,6 +413,12 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ClinicalView' }
+
+    Call:
+      description: Where the call stands after the request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Call' }
 
   schemas:
     Problem:
@@ -622,3 +710,79 @@ components:
       properties:
         text: { type: string, maxLength: 20000, pattern: '\S', description: Cannot be blank }
         expectedVersion: { type: integer, minimum: 1 }
+
+    Call:
+      type: object
+      additionalProperties: false
+      required: [status, route, attempt, moreVideoServices, clinicianName, clinicPhone, patientPhone]
+      properties:
+        status:
+          type: string
+          enum: [waiting, open, ended]
+        route:
+          type: string
+          description: How the two people talk. `phone` means the clinician phones the patient.
+          enum: [video, phone]
+        attempt:
+          type: integer
+          minimum: 0
+          description: Goes up each time the call opens or moves. A client that sees a new value must join again.
+        moreVideoServices:
+          type: boolean
+          description: True when a video supplier has not been tried yet in this call. It may still turn out to be down.
+        clinicianName: { type: string }
+        clinicPhone: { type: string }
+        patientPhone:
+          type: string
+          description: The number the clinician will phone if video fails
+
+    SwitchCallRequest:
+      type: object
+      additionalProperties: false
+      required: [fromAttempt, to]
+      properties:
+        fromAttempt:
+          type: integer
+          minimum: 1
+          description: The attempt being left, so that a repeated request cannot move the call twice
+        to:
+          type: string
+          description: With `video`, the call falls back to the phone if no other supplier is working
+          enum: [video, phone]
+
+    CallConnection:
+      description: What a client needs to connect. Each kind of supplier has its own entry here and its own adapter in the client.
+      oneOf:
+        - $ref: '#/components/schemas/LiveKitConnection'
+        - $ref: '#/components/schemas/PracticeConnection'
+      discriminator:
+        propertyName: kind
+        mapping:
+          livekit: '#/components/schemas/LiveKitConnection'
+          practice: '#/components/schemas/PracticeConnection'
+
+    LiveKitConnection:
+      type: object
+      additionalProperties: false
+      required: [kind, attempt, url, token, encryptionKey]
+      properties:
+        kind: { type: string, const: livekit }
+        attempt: { type: integer, minimum: 1 }
+        url: { type: string }
+        token: { type: string, description: Works for one room and only for a few minutes }
+        encryptionKey:
+          type: string
+          minLength: 32
+          description: |
+            Shared by the two people so that the supplier cannot see or hear the call. New for each
+            attempt. This API creates it, so it is hidden from the supplier but not from the platform.
+            Never store or log it, and never send it to the supplier.
+
+    PracticeConnection:
+      type: object
+      additionalProperties: false
+      description: A pretend supplier for development. It connects to nobody.
+      required: [kind, attempt]
+      properties:
+        kind: { type: string, const: practice }
+        attempt: { type: integer, minimum: 1 }

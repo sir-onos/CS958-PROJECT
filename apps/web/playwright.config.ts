@@ -8,15 +8,20 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
-  use: { baseURL: `http://localhost:${port}`, trace: process.env.CI ? 'retain-on-failure' : 'off' },
+  use: {
+    baseURL: `http://localhost:${port}`,
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
+    permissions: ['camera', 'microphone'],
+    launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
+  },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /patient\.spec/ },
+    { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /(patient|video)\.spec/ },
   ],
   webServer: {
     command: 'node scripts/dev.ts --built',
     url: `http://localhost:${port}`,
-    env: { PORT: String(port), MOCK_API_PORT: '4110', MOCK_TODAY: '2027-01-07' },
+    env: { PORT: String(port), MOCK_API_PORT: '4110', MOCK_TODAY: '2027-01-07', LIVEKIT_URLS: '' },
     reuseExistingServer: false,
   },
 });

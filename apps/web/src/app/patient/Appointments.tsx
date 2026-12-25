@@ -4,10 +4,10 @@ import useSWR from 'swr';
 import { listMyAppointments } from '@/lib/api';
 import { dayNumber, dayOf, month, timeOf, weekday } from '@/lib/dates';
 import { CHANNEL } from '@/lib/words';
-import { LoadFailed } from '@/ui';
+import { LoadFailed, cx, ui } from '@/ui';
 import styles from './patient.module.css';
 
-export function Appointments() {
+export function Appointments({ today }: { today: string }) {
   const { data, error, mutate } = useSWR('my-appointments', async () => (await listMyAppointments()).data);
   return (
     <section className={styles.appointments} aria-labelledby="appointments">
@@ -27,6 +27,7 @@ export function Appointments() {
                   <div>{a.clinicianName}</div>
                   <div className={styles.muted}>{a.clinicName}</div>
                 </div>
+                {a.channel === 'video' && date === today && <Link href={`/patient/appointments/${a.id}/call`} className={cx(ui.button, styles.join)}>Go to video call</Link>}
                 {a.canMove && <Link href={`/patient/appointments/${a.id}/move`} className={styles.change}>Change the time</Link>}
               </li>
             );

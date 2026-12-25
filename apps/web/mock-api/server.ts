@@ -7,6 +7,8 @@ import { parse } from 'yaml';
 import { clinicToday } from './clock.ts';
 import { handlers, Refusal, type Reply } from './handlers.ts';
 import { CALLERS, createState, type State } from './seed.ts';
+import { suppliersFromEnv } from './video/index.ts';
+import type { VideoSupplier } from './video/supplier.ts';
 
 interface Media { content?: Record<string, { schema: object }> }
 interface Parameter { name: string; in: string; required?: boolean; schema: object }
@@ -48,7 +50,7 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   }
 }
 
-async function answer(request: IncomingMessage, state: State): Promise<Reply> {
+async function answer(request: IncomingMessage, state: State, video: VideoSupplier[]): Promise<Reply> {
   const url = new URL(request.url ?? '/', 'http://mock');
   const route = routes.find((r) => r.method === request.method && r.pattern.test(url.pathname));
   if (!route) throw new Refusal(404, 'not_found', 'Not found');
@@ -64,13 +66,13 @@ async function answer(request: IncomingMessage, state: State): Promise<Reply> {
   const body = await readJson(request);
   if (route.validBody && !route.validBody(body)) throw new Refusal(400, 'invalid_request', 'The request is not valid');
 
-  const reply = route.run({ state, caller, params, body, idempotencyKey: String(request.headers['idempotency-key'] ?? '') });
+  const reply = await route.run({ state, video, caller, params, body, idempotencyKey: String(request.headers['idempotency-key'] ?? '') });
   const valid = route.validReply[reply.status];
   if (!valid?.(reply.body)) throw new Error(`${route.op.operationId} broke the contract: ${ajv.errorsText(valid?.errors)}`);
   return reply;
 }
 
-export function createMockApi(): Server {
+export function createMockApi(video: VideoSupplier[] = suppliersFromEnv()): Server {
   let state = createState(clinicToday());
   return createServer(async (request, response) => {
     const send = (status: number, body: unknown) => {
@@ -83,7 +85,7 @@ export function createMockApi(): Server {
         state = createState(clinicToday());
         return send(200, { ok: true });
       }
-      const reply = await answer(request, state);
+      const reply = await answer(request, state, video);
       send(reply.status, reply.body);
     } catch (error) {
       if (error instanceof Refusal) return send(error.status, { title: error.message, status: error.status, code: error.code });
