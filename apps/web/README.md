@@ -72,6 +72,10 @@ page follows. To try a failure, run two servers and stop the first during a call
 $env:LIVEKIT_URLS = "http://127.0.0.1:7880,http://127.0.0.1:7980"; npm run dev
 ```
 
+For a LiveKit server with its own keys, also set `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in the terminal. Never
+commit them. The mock reads these from the terminal, not from `.env.local`, and uses the same keys for every
+server in `LIVEKIT_URLS`.
+
 **To add a supplier**, add its connection to `CallConnection` in the contract, its server half beside
 `mock-api/video/livekit.ts` and its browser half beside `src/video/livekit.ts`. The Java API will need the same
 server half behind ADR-003's `VideoProvider`.
