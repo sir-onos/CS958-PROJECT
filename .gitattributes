@@ -1,0 +1,2 @@
+# Read inside Linux containers, so keep LF even on a Windows checkout.
+database/roles/*.sql text eol=lf
