@@ -6,7 +6,7 @@ Backups are local development artifacts. They are ignored by Git, must be stored
 
 ## Create a backup
 
-In PowerShell, set `PGPASSWORD` and `BACKUP_ENCRYPTION_PASSPHRASE` in the session, plus `PGHOST`, `PGPORT`, `PGUSER`, and `PGDATABASE` as needed. Set `PG_BIN` or `OPENSSL_EXE` if the default executable paths differ.
+In PowerShell, set `PGPASSWORD` and `BACKUP_ENCRYPTION_PASSPHRASE` in the session, plus `PGHOST`, `PGPORT`, `PGUSER`, and `PGDATABASE` as needed. The backup script signs in as `backup_reader` unless `PGUSER` is set. Set `PG_BIN` or `OPENSSL_EXE` if the default executable paths differ.
 
 ```powershell
 ./scripts/database/backup-postgres.ps1 -RetentionDays 30
@@ -16,7 +16,7 @@ Schedule the script with Windows Task Scheduler under the same Windows user, at 
 
 ## Restore test
 
-Create a clean, disposable target database first. Then decrypt and restore:
+Create a clean, disposable target database first. Set `PGUSER` to a superuser, because the restore puts back table owners and rights. A dump does not contain the roles themselves, so on a new server run `database/roles/create-roles.sql` before restoring. Then decrypt and restore:
 
 ```powershell
 $env:PGDATABASE = "telemedicine_restore_test"
