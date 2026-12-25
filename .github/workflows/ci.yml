@@ -3,8 +3,8 @@ name: API CI
 on:
   push:
     branches: ["v2/**"]
+  # Any base branch, so that a pull request stacked on another one is checked too.
   pull_request:
-    branches: ["v2/**"]
 
 permissions:
   contents: read
