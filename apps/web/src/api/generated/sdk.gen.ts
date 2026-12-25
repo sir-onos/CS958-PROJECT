@@ -88,7 +88,7 @@ export const moveMyAppointment = <ThrowOnError extends boolean = true>(options: 
 });
 
 /**
- * The clinic's day. Needs `appointment.read`.
+ * The clinic's day. Needs `appointment.read` and `patient.read`.
  */
 export const getSchedule = <ThrowOnError extends boolean = true>(options: Options<GetScheduleData, ThrowOnError>): RequestResult<GetScheduleResponses, GetScheduleErrors, ThrowOnError> => (options.client ?? client).get<GetScheduleResponses, GetScheduleErrors, ThrowOnError>({
     responseValidator: async (data) => await zGetScheduleResponse.parseAsync(data),
@@ -98,7 +98,7 @@ export const getSchedule = <ThrowOnError extends boolean = true>(options: Option
 });
 
 /**
- * Record that the patient has arrived. Needs `appointment.book`.
+ * Record that the patient has arrived. Needs `appointment.book` and `patient.read`.
  */
 export const markArrived = <ThrowOnError extends boolean = true>(options: Options<MarkArrivedData, ThrowOnError>): RequestResult<MarkArrivedResponses, MarkArrivedErrors, ThrowOnError> => (options.client ?? client).post<MarkArrivedResponses, MarkArrivedErrors, ThrowOnError>({
     responseValidator: async (data) => await zMarkArrivedResponse.parseAsync(data),
@@ -112,7 +112,7 @@ export const markArrived = <ThrowOnError extends boolean = true>(options: Option
 });
 
 /**
- * Move an appointment to another free time. Needs `appointment.book`.
+ * Move an appointment to another free time. Needs `appointment.book` and `patient.read`.
  */
 export const moveAppointment = <ThrowOnError extends boolean = true>(options: Options<MoveAppointmentData, ThrowOnError>): RequestResult<MoveAppointmentResponses, MoveAppointmentErrors, ThrowOnError> => (options.client ?? client).post<MoveAppointmentResponses, MoveAppointmentErrors, ThrowOnError>({
     responseValidator: async (data) => await zMoveAppointmentResponse.parseAsync(data),
@@ -126,7 +126,7 @@ export const moveAppointment = <ThrowOnError extends boolean = true>(options: Op
 });
 
 /**
- * Cancel an appointment. Needs `appointment.book`.
+ * Cancel an appointment. Needs `appointment.book` and `patient.read`.
  */
 export const cancelAppointment = <ThrowOnError extends boolean = true>(options: Options<CancelAppointmentData, ThrowOnError>): RequestResult<CancelAppointmentResponses, CancelAppointmentErrors, ThrowOnError> => (options.client ?? client).post<CancelAppointmentResponses, CancelAppointmentErrors, ThrowOnError>({
     responseValidator: async (data) => await zCancelAppointmentResponse.parseAsync(data),
@@ -140,7 +140,7 @@ export const cancelAppointment = <ThrowOnError extends boolean = true>(options: 
 });
 
 /**
- * The signed-in clinician's own appointments for a day. Needs `appointment.read`.
+ * The signed-in clinician's own appointments for a day. Needs `appointment.read` and `patient.read`.
  */
 export const listMyClinicalDay = <ThrowOnError extends boolean = true>(options: Options<ListMyClinicalDayData, ThrowOnError>): RequestResult<ListMyClinicalDayResponses, ListMyClinicalDayErrors, ThrowOnError> => (options.client ?? client).get<ListMyClinicalDayResponses, ListMyClinicalDayErrors, ThrowOnError>({
     responseValidator: async (data) => await zListMyClinicalDayResponse.parseAsync(data),
@@ -150,7 +150,7 @@ export const listMyClinicalDay = <ThrowOnError extends boolean = true>(options: 
 });
 
 /**
- * What the clinician needs for this appointment. Needs `clinical_record.read` and a patient in their care.
+ * What the clinician needs for this appointment. Needs `clinical_record.read`, `patient.read` and a patient in their care.
  */
 export const getClinicalView = <ThrowOnError extends boolean = true>(options: Options<GetClinicalViewData, ThrowOnError>): RequestResult<GetClinicalViewResponses, GetClinicalViewErrors, ThrowOnError> => (options.client ?? client).get<GetClinicalViewResponses, GetClinicalViewErrors, ThrowOnError>({
     responseValidator: async (data) => await zGetClinicalViewResponse.parseAsync(data),
@@ -160,7 +160,7 @@ export const getClinicalView = <ThrowOnError extends boolean = true>(options: Op
 });
 
 /**
- * Start the consultation. Needs `clinical_record.write`.
+ * Start the consultation. This and the two below need `clinical_record.write` as well as what the clinical view needs.
  */
 export const startConsultation = <ThrowOnError extends boolean = true>(options: Options<StartConsultationData, ThrowOnError>): RequestResult<StartConsultationResponses, StartConsultationErrors, ThrowOnError> => (options.client ?? client).post<StartConsultationResponses, StartConsultationErrors, ThrowOnError>({
     responseValidator: async (data) => await zStartConsultationResponse.parseAsync(data),
