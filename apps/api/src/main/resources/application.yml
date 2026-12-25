@@ -5,6 +5,16 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/telemedicine}
     username: ${DB_USERNAME:app_runtime}
     password: ${DB_PASSWORD:local-development-only}
+    hikari:
+      data-source-properties:
+        # PostgreSQL's error details can quote the whole row, which could put a patient's words in the log.
+        logServerErrorDetail: false
+  jackson:
+    # The contract allows no extra fields, so a misspelt one is refused and not ignored.
+    deserialization:
+      fail-on-unknown-properties: true
+    mapper:
+      allow-coercion-of-scalars: false
   flyway:
     # Migrations use their own role. The application's role must not own any table.
     user: ${DB_MIGRATION_USERNAME:migration_owner}
