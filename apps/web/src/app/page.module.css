@@ -1,0 +1,10 @@
+.page { max-width: 56rem; margin: 0 auto; padding: var(--space-7) var(--space-5); display: grid; gap: var(--space-5); }
+.page > p { max-width: 60ch; }
+.people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-4); }
+.person {
+  display: grid; gap: var(--space-1); align-content: start; padding: var(--space-5); text-align: left;
+  border: 2px solid transparent; border-radius: var(--radius-panel); background: var(--color-panel);
+}
+.person:hover { border-color: var(--color-brand); }
+.person strong { font-size: var(--text-heading); }
+.role { color: var(--color-text-muted); }

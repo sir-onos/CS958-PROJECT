@@ -1,0 +1,65 @@
+/*
+ * Every colour, size and typeface in the web app is set here and nowhere else.
+ * To apply the Figma style guide, change these values. Screens use the names, never raw values.
+ */
+:root {
+  /* Colour: surfaces */
+  --color-page: #ffffff;
+  --color-panel: #e9f1f3;
+  --color-line: #c9d8dc;
+  --color-line-strong: #6b858e;
+
+  /* Colour: text */
+  --color-text: #12303a;
+  --color-text-muted: #4a636c;
+
+  /* Colour: main brand colour, and text placed on it */
+  --color-brand: #0f4c5c;
+  --color-brand-hover: #0b3a47;
+  --color-on-brand: #ffffff;
+
+  /* Colour: one accent, for the main action on the home page */
+  --color-accent: #ffb38a;
+  --color-accent-hover: #ffa273;
+  --color-on-accent: #12303a;
+
+  /* Colour: meaning */
+  --color-danger: #a61b1b;
+  --color-on-danger: #ffffff;
+  --color-urgent: #ffd36b;
+  --color-notice: #fff1c9;
+  --color-attention: #ffe9dc;
+
+  /* Colour: appointment states on the schedule */
+  --color-state-booked: #cfe3e8;
+  --color-state-here: #ffd9c4;
+  --color-state-seen: #f1f3f4;
+
+  /* Type */
+  --font-body: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --text-small: 0.9375rem;
+  --text-body: 1.0625rem;
+  --text-large: 1.25rem;
+  --text-heading: 1.375rem;
+  --text-title: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem);
+  --text-figure: 2.75rem;
+  --weight-strong: 700;
+
+  /* Space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Shape */
+  --radius-control: 0.75rem;
+  --radius-panel: 1rem;
+  --control-height: 3rem;
+  --focus-ring: 3px solid var(--color-brand);
+
+  /* Widths */
+  --width-page: 72rem;
+}

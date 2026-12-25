@@ -1,0 +1,21 @@
+@import './tokens.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-text);
+  font: var(--text-body) / 1.45 var(--font-body);
+}
+h1, h2, h3, p, dl, dd, ul, fieldset { margin: 0; }
+h1 { font-size: var(--text-title); line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: var(--text-heading); line-height: 1.25; }
+h3 { font-size: var(--text-large); line-height: 1.25; }
+a { color: var(--color-brand); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+fieldset { min-width: 0; padding: 0; border: 0; }
+legend { padding: 0; }
+:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }
+h1:focus { outline: none; }

@@ -1,0 +1,51 @@
+{
+  "name": "@telemedicine/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "dev:web": "next dev",
+    "mock": "node mock-api/main.ts",
+    "build": "next build",
+    "start": "next start",
+    "generate": "openapi-ts",
+    "check:generated": "openapi-ts && git diff --exit-code -- src/api/generated",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --test \"mock-api/**/*.test.ts\" \"src/**/*.test.ts\"",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "6.0.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "swr": "2.5.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@hey-api/openapi-ts": "0.99.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "typescript": "5.9.3",
+    "yaml": "2.9.1"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "js-yaml@4": "4.3.3",
+    "semver@7": "7.8.6",
+    "playwright-core": "1.63.0"
+  }
+}
