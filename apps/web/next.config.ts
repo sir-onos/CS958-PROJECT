@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // The repository has its own AGENTS.md, so Next.js should not write another one here.
+  agentRules: false,
   turbopack: { root: import.meta.dirname },
   headers: async () => [{
     source: '/:path*',
