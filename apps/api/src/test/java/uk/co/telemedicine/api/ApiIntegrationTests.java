@@ -21,11 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class ApiIntegrationTests {
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", TestDatabase::jdbcUrl);
-        registry.add("spring.datasource.username", () -> TestDatabase.APP_RUNTIME);
-        registry.add("spring.datasource.password", () -> TestDatabase.PASSWORD);
-        registry.add("spring.flyway.user", () -> TestDatabase.MIGRATION_OWNER);
-        registry.add("spring.flyway.password", () -> TestDatabase.PASSWORD);
+        TestDatabase.register(registry);
     }
 
     @Autowired

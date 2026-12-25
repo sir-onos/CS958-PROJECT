@@ -12,6 +12,7 @@ import org.flywaydb.core.Flyway;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
@@ -68,6 +69,16 @@ final class TestDatabase {
 
     static String jdbcUrl() {
         return POSTGRES.getJdbcUrl();
+    }
+
+    /** Points a Spring Boot test at this database, with the same roles as the real application. */
+    static void register(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", TestDatabase::jdbcUrl);
+        registry.add("spring.datasource.username", () -> APP_RUNTIME);
+        registry.add("spring.datasource.password", () -> PASSWORD);
+        registry.add("spring.datasource.hikari.maximum-pool-size", () -> 1);
+        registry.add("spring.flyway.user", () -> MIGRATION_OWNER);
+        registry.add("spring.flyway.password", () -> PASSWORD);
     }
 
     static JdbcTemplate asApp() {
