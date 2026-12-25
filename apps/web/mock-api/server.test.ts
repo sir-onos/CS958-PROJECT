@@ -15,7 +15,7 @@ before(async () => {
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 after(() => { server.close(); });
-beforeEach(() => fetch(`${base}/mock/reset`, { method: 'POST' }));
+beforeEach(() => fetch(`${base}/demo/reset`, { method: 'POST' }));
 
 async function call<T = { code: string }>(who: string, method: string, path: string, body?: unknown, key: string = randomUUID()) {
   const response = await fetch(`${base}/api/v1${path}`, {

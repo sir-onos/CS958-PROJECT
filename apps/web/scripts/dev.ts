@@ -1,16 +1,18 @@
-/** Starts the mock API and the web app together. Ctrl+C stops both. */
+/** Starts the web app with demo sign-in, and the mock API unless --java is given. Ctrl+C stops both. */
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const cwd = fileURLToPath(new URL('..', import.meta.url));
+const production = process.argv.includes('--built');
+// The Java API runs by itself. See "Use the Java API" in README.md.
+const java = process.argv.includes('--java');
 const env = {
   ...process.env,
-  API_ORIGIN: `http://127.0.0.1:${process.env.MOCK_API_PORT ?? 4010}`,
+  API_ORIGIN: java ? process.env.API_ORIGIN ?? 'http://127.0.0.1:8080' : `http://127.0.0.1:${process.env.MOCK_API_PORT ?? 4010}`,
   DEMO_SIGN_IN: 'true',
 };
-const production = process.argv.includes('--built');
 const children = [
-  ['mock-api/main.ts'],
+  ...(java ? [] : [['mock-api/main.ts']]),
   ['node_modules/next/dist/bin/next', production ? 'start' : 'dev', '--hostname', 'localhost', '--port', process.env.PORT ?? '3000'],
 ].map((args) => spawn(process.execPath, args, { cwd, env, stdio: 'inherit' }));
 

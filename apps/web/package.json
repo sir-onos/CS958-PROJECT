@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.ts",
+    "dev:java": "node scripts/dev.ts --java",
     "dev:web": "next dev",
     "mock": "node mock-api/main.ts",
     "build": "next build",
@@ -17,7 +18,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "node --test \"mock-api/**/*.test.ts\" \"src/**/*.test.ts\"",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:java": "playwright test --config playwright.java.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "6.0.0",
