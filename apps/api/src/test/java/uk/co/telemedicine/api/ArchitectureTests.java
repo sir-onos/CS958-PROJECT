@@ -5,9 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
+import uk.co.telemedicine.api.identity.SessionVerifier;
 
 class ArchitectureTests {
     private static final ArchRule SCHEDULING_MUST_NOT_ACCESS_IDENTITY_INTERNALS =
@@ -24,7 +27,14 @@ class ArchitectureTests {
         assertThat(modules.getModuleByName("audit")).isPresent();
         assertThat(modules.getModuleByName("identity")).isPresent();
         assertThat(modules.getModuleByName("scheduling")).isPresent();
-        assertThat(modules.stream()).hasSize(3);
+        assertThat(modules.stream()).hasSize(6);
+    }
+
+    @Test
+    void nothingThatIsDeployedCanSignSomeoneInYet() {
+        // Choosing a sign-in provider will replace this test. Until then, a stand-in must stay in the test sources.
+        noClasses().should().implement(SessionVerifier.class)
+                .check(new ClassFileImporter(List.of(new ImportOption.DoNotIncludeTests())).importPackages("uk.co.telemedicine"));
     }
 
     @Test

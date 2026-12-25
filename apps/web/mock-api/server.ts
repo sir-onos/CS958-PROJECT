@@ -80,8 +80,8 @@ export function createMockApi(video: VideoSupplier[] = suppliersFromEnv()): Serv
       response.end(JSON.stringify(body));
     };
     try {
-      if (request.url === '/mock/health') return send(200, { ok: true });
-      if (request.url === '/mock/reset' && request.method === 'POST') {
+      if (request.url === '/demo/health') return send(200, { ok: true });
+      if (request.url === '/demo/reset' && request.method === 'POST') {
         state = createState(clinicToday());
         return send(200, { ok: true });
       }

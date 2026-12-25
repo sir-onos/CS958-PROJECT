@@ -53,7 +53,7 @@ async function book(channel: string) {
 const start = () => send('priya', 'POST', `/appointments/${id}/consultation/start`);
 
 beforeEach(async () => {
-  await fetch(`${base}/mock/reset`, { method: 'POST' });
+  await fetch(`${base}/demo/reset`, { method: 'POST' });
   for (const s of [first, second]) Object.assign(s, { up: true, slow: 0, asked: [], closed: [] });
   await book('video');
   await start();
@@ -133,10 +133,10 @@ test('signing the note ends the call and closes the room', async () => {
 });
 
 test('only a video appointment whose consultation has started can have a call', async () => {
-  await fetch(`${base}/mock/reset`, { method: 'POST' });
+  await fetch(`${base}/demo/reset`, { method: 'POST' });
   await book('video');
   assert.equal((await call('priya', '/open')).status, 409);
-  await fetch(`${base}/mock/reset`, { method: 'POST' });
+  await fetch(`${base}/demo/reset`, { method: 'POST' });
   await book('phone');
   await start();
   assert.equal((await call('priya', '/open')).status, 409);

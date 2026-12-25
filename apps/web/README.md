@@ -3,8 +3,8 @@
 One Next.js app for patients, reception and clinicians. It covers the first journey: a patient books an
 appointment, reception sees it, and the clinician opens it and signs a note.
 
-**Status:** a prototype on made-up data. The Java API does not implement these endpoints yet, there is no
-real sign-in, and nothing here is ready for real patients.
+**Status:** a prototype on made-up data. It runs on a mock API, or on the Java API and its database. There is
+no real sign-in, and nothing here is ready for real patients.
 
 ## Run it
 
@@ -26,7 +26,7 @@ Reception's screen checks for new bookings every 10 seconds.
 
 ```
 browser  ->  /api/v1/* in this app  ->  API_ORIGIN
-             adds the session token     the mock today, the Java API later
+             adds the session token     the mock, or the Java API
 ```
 
 | Part | Where |
@@ -45,8 +45,25 @@ only the names in that file.
 **To change the contract**, edit the YAML and run `npm run generate`. The mock checks every request and reply
 against the contract, so it fails if the two disagree.
 
-**To use the Java API**, once it implements the contract, set `API_ORIGIN=http://localhost:8080` in
-`.env.local` and run `npm run dev:web`. It also needs a way to sign in, which is a separate decision.
+## Use the Java API
+
+This saves what you do in PostgreSQL. You need Docker and Java 25, set up as in `apps/api/README.md`. Use one
+window for the API and one for the web app:
+
+```powershell
+docker compose -f infrastructure/compose/compose.yaml up -d --wait   # from the repository root
+cd apps/api
+..\..\mvnw.cmd spring-boot:test-run
+```
+
+```powershell
+cd apps/web
+npm run dev:java
+```
+
+Everything works as with the mock except video calls, which say they aren't available. To test it in a browser,
+start the API with `$env:DEMO_TODAY = "2027-01-07"`, then run `npm run build` and `npm run test:e2e:java`. The
+tests add new made-up clinics and leave your own demo alone, unless you use the demo on that same date.
 
 ## Video calls
 
@@ -91,8 +108,8 @@ npm run build
 npm run test:e2e        # the whole journey in a real browser
 ```
 
-The mock's tests show the behaviour the Java API will need: clinic separation, reception never receiving the
-patient's note, and no double booking. They do not test the Java API.
+The mock's tests do not test the Java API. It has its own tests in `apps/api`, which check every reply against
+the same contract.
 
 ## Not built
 

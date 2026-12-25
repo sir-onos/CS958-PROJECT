@@ -65,7 +65,7 @@ class TenantIsolationTests {
     void aClinicCannotWriteAnotherClinicsRows() {
         assertRefused(clinicA, admin, "insert into identity.position (tenant_id, title) values (?, 'Intruder')", clinicB)
                 .hasMessageContaining("row-level security");
-        assertRefused(clinicA, admin, "insert into patients.patient_record (tenant_id) values (?)", clinicB)
+        assertRefused(clinicA, admin, NEW_RECORD, clinicB)
                 .hasMessageContaining("row-level security");
         assertThat(update(clinicA, admin, "update identity.membership set ends_at = now() where id = ?", membershipB)).isZero();
         assertThat(update(clinicA, admin, "delete from identity.position_permission_set where tenant_id = ?", clinicB)).isZero();

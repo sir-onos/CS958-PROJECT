@@ -6,8 +6,9 @@ info:
     The contract for the first journey: a patient books an appointment, reception sees it and the
     clinician opens it.
 
-    Status: draft. The web app and its mock API follow this file. The Java API does not implement it
-    yet, and the two must be checked against each other when it does.
+    Status: draft. The web app, its mock API and the Java API follow this file, and the tests of all
+    three check them against it. The Java API answers `unavailable` to everything under "Video call",
+    because that part is not built there yet.
 
     Rules that apply everywhere (ADR-002):
 
@@ -144,7 +145,7 @@ paths:
     get:
       operationId: getSchedule
       tags: [Schedule]
-      summary: The clinic's day. Needs `appointment.read`.
+      summary: The clinic's day. Needs `appointment.read` and `patient.read`.
       parameters:
         - $ref: '#/components/parameters/Date'
       responses:
@@ -159,7 +160,7 @@ paths:
     post:
       operationId: markArrived
       tags: [Schedule]
-      summary: Record that the patient has arrived. Needs `appointment.book`.
+      summary: Record that the patient has arrived. Needs `appointment.book` and `patient.read`.
       parameters:
         - $ref: '#/components/parameters/AppointmentId'
       requestBody:
@@ -176,7 +177,7 @@ paths:
     post:
       operationId: moveAppointment
       tags: [Schedule]
-      summary: Move an appointment to another free time. Needs `appointment.book`.
+      summary: Move an appointment to another free time. Needs `appointment.book` and `patient.read`.
       parameters:
         - $ref: '#/components/parameters/AppointmentId'
       requestBody:
@@ -193,7 +194,7 @@ paths:
     post:
       operationId: cancelAppointment
       tags: [Schedule]
-      summary: Cancel an appointment. Needs `appointment.book`.
+      summary: Cancel an appointment. Needs `appointment.book` and `patient.read`.
       parameters:
         - $ref: '#/components/parameters/AppointmentId'
       requestBody:
@@ -210,7 +211,7 @@ paths:
     get:
       operationId: listMyClinicalDay
       tags: [Clinical]
-      summary: The signed-in clinician's own appointments for a day. Needs `appointment.read`.
+      summary: The signed-in clinician's own appointments for a day. Needs `appointment.read` and `patient.read`.
       parameters:
         - $ref: '#/components/parameters/Date'
       responses:
@@ -227,7 +228,7 @@ paths:
     get:
       operationId: getClinicalView
       tags: [Clinical]
-      summary: What the clinician needs for this appointment. Needs `clinical_record.read` and a patient in their care.
+      summary: What the clinician needs for this appointment. Needs `clinical_record.read`, `patient.read` and a patient in their care.
       parameters:
         - $ref: '#/components/parameters/AppointmentId'
       responses:
@@ -238,7 +239,7 @@ paths:
     post:
       operationId: startConsultation
       tags: [Clinical]
-      summary: Start the consultation. Needs `clinical_record.write`.
+      summary: Start the consultation. This and the two below need `clinical_record.write` as well as what the clinical view needs.
       parameters:
         - $ref: '#/components/parameters/AppointmentId'
       responses:
@@ -679,7 +680,7 @@ components:
     Visit:
       type: object
       additionalProperties: false
-      required: [on, clinicianName, summary]
+      required: ['on', clinicianName, summary]
       properties:
         'on': { type: string, format: date }
         clinicianName: { type: string }

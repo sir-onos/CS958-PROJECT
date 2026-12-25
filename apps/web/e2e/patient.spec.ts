@@ -1,4 +1,4 @@
-import { MOCK_API, NOTE, answerUntilTime, bookWithDrShah, expect, expectSound, signInAs, test } from './helpers';
+import { API, NOTE, answerUntilTime, bookWithDrShah, expect, expectSound, signInAs, test } from './helpers';
 
 test('a patient books, sees it with their other clinic\'s appointment, and moves it', async ({ page }) => {
   await signInAs(page, 'Amara Okafor');
@@ -45,10 +45,10 @@ test('somebody else takes the time first: the answers are kept and another time 
   await page.getByRole('button', { name: 'Continue' }).click();
 
   const ben = { authorization: 'Bearer demo-ben' };
-  const clinics = await (await request.get(`${MOCK_API}/api/v1/patient/clinics`, { headers: ben })).json();
-  const free = await (await request.get(`${MOCK_API}/api/v1/patient/clinics/${clinics[0].id}/availability`, { headers: ben })).json();
+  const clinics = await (await request.get(`${API}/api/v1/patient/clinics`, { headers: ben })).json();
+  const free = await (await request.get(`${API}/api/v1/patient/clinics/${clinics[0].id}/availability`, { headers: ben })).json();
   const slot = free.days[0].clinicians[0].slots.find((s: { startsAt: string }) => s.startsAt.includes('T10:20'));
-  const taken = await request.post(`${MOCK_API}/api/v1/patient/appointments`, {
+  const taken = await request.post(`${API}/api/v1/patient/appointments`, {
     headers: { ...ben, 'idempotency-key': crypto.randomUUID() }, data: { slotId: slot.id, kind: 'routine', channel: 'phone' },
   });
   expect(taken.status()).toBe(201);

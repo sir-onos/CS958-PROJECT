@@ -38,7 +38,10 @@ export function VideoCall({ appointmentId, role, otherName }: Props) {
   }
 
   if (error && !call) {
-    return problemCode(error) === 'not_found' ? <p>This appointment can&apos;t be found.</p> : <LoadFailed retry={() => mutate()} />;
+    const code = problemCode(error);
+    if (code === 'not_found') return <p>This appointment can&apos;t be found.</p>;
+    if (code !== 'unavailable') return <LoadFailed retry={() => mutate()} />;
+    return <Message tone="attention" title="Video isn't available right now" alert><p>This page keeps trying. If you can&apos;t wait, use the phone instead.</p></Message>;
   }
   if (!call) return <p role="status">Loading the call</p>;
 

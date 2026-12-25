@@ -1,13 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Page } from '@playwright/test';
 
-export const MOCK_API = 'http://127.0.0.1:4110';
+/** The mock API, or the Java API when playwright.java.config.ts says so. */
+export const API = process.env.E2E_API ?? 'http://127.0.0.1:4110';
 export const NOTE = 'Fewer headaches, but dizzy in the mornings';
 
 /** Starts each test with fresh data, and fails it if the page logs an error. */
 export const test = base.extend<{ clean: void }>({
   clean: [async ({ page, request }, use) => {
-    await request.post(`${MOCK_API}/mock/reset`);
+    expect((await request.post(`${API}/demo/reset`)).ok()).toBe(true);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await use();
