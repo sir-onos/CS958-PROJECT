@@ -7,10 +7,15 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-telemedicine}
       POSTGRES_USER: ${POSTGRES_USER:-telemedicine}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+      # Read once by create-roles.sql, when the database is first created.
+      APP_RUNTIME_PASSWORD: ${DB_PASSWORD:-local-development-only}
+      MIGRATION_OWNER_PASSWORD: ${DB_MIGRATION_PASSWORD:-local-development-only}
+      BACKUP_READER_PASSWORD: ${DB_BACKUP_PASSWORD:-local-development-only}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - telemedicine-postgres-data:/var/lib/postgresql
+      - ../../database/roles/create-roles.sql:/docker-entrypoint-initdb.d/01-create-roles.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s

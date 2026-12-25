@@ -3,8 +3,8 @@ name: API CI
 on:
   push:
     branches: ["v2/**"]
+  # Any base branch, so that a pull request stacked on another one is checked too.
   pull_request:
-    branches: ["v2/**"]
 
 permissions:
   contents: read
@@ -24,3 +24,12 @@ jobs:
       - name: Verify API, database migration, and module boundaries
         working-directory: apps/api
         run: sh ../../mvnw --batch-mode --no-transfer-progress verify
+      - name: Fail if any test was skipped
+        working-directory: apps/api
+        run: |
+          reports=$(find target/surefire-reports -name 'TEST-*.xml')
+          test -n "$reports" || { echo "No test reports found"; exit 1; }
+          if grep -l '<skipped' $reports; then
+            echo "The tests listed above were skipped. A skipped database test proves nothing."
+            exit 1
+          fi

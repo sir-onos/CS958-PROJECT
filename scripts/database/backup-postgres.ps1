@@ -30,11 +30,11 @@ $temporaryDump = Join-Path ([IO.Path]::GetTempPath()) "telemedicine-$timestamp.d
 
 $hostName = if ($env:PGHOST) { $env:PGHOST } else { "localhost" }
 $port = if ($env:PGPORT) { $env:PGPORT } else { "5432" }
-$userName = if ($env:PGUSER) { $env:PGUSER } else { "telemedicine" }
+$userName = if ($env:PGUSER) { $env:PGUSER } else { "backup_reader" }
 $database = if ($env:PGDATABASE) { $env:PGDATABASE } else { "telemedicine" }
 
 try {
-    $dumpArgs = @("--no-password", "--format=custom", "--no-owner", "--no-acl", "--host", $hostName, "--port", $port, "--username", $userName, "--dbname", $database, "--file", $temporaryDump)
+    $dumpArgs = @("--no-password", "--format=custom", "--host", $hostName, "--port", $port, "--username", $userName, "--dbname", $database, "--file", $temporaryDump)
     & $pgDump @dumpArgs
     if ($LASTEXITCODE -ne 0) { throw "pg_dump failed with exit code $LASTEXITCODE." }
 

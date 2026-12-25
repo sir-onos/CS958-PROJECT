@@ -47,7 +47,7 @@ try {
     & $openssl @decryptArgs
     if ($LASTEXITCODE -ne 0) { throw "OpenSSL decryption failed with exit code $LASTEXITCODE." }
 
-    $restoreArgs = @("--exit-on-error", "--no-owner", "--no-privileges", "--clean", "--if-exists", "--host", $hostName, "--port", $port, "--username", $userName, "--dbname", $TargetDatabase, $temporaryDump)
+    $restoreArgs = @("--exit-on-error", "--clean", "--if-exists", "--host", $hostName, "--port", $port, "--username", $userName, "--dbname", $TargetDatabase, $temporaryDump)
     & $pgRestore @restoreArgs
     if ($LASTEXITCODE -ne 0) { throw "pg_restore failed with exit code $LASTEXITCODE." }
 

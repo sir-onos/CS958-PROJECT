@@ -21,9 +21,10 @@ class ArchitectureTests {
 
         modules.verify();
 
+        assertThat(modules.getModuleByName("audit")).isPresent();
         assertThat(modules.getModuleByName("identity")).isPresent();
         assertThat(modules.getModuleByName("scheduling")).isPresent();
-        assertThat(modules.stream()).hasSize(2);
+        assertThat(modules.stream()).hasSize(3);
     }
 
     @Test
