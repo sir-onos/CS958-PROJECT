@@ -41,9 +41,16 @@ public class AuditLog {
     /** Records refused access. Use a separate transaction, because the refused one is rolled back. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordRefusal(String action, String reason) {
+        recordRefusal(action, reason, null, null);
+    }
+
+    /** @param resourceId what the person asked for, which may not exist */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordRefusal(String action, String reason, String resourceType, UUID resourceId) {
         jdbcTemplate.update("""
-                insert into audit.audit_event (tenant_id, actor_person_id, action, outcome, refusal_reason)
-                values (identity.current_tenant_id(), identity.current_person_id(), ?, 'refused', ?)
-                """, action, reason);
+                insert into audit.audit_event
+                    (tenant_id, actor_person_id, action, outcome, refusal_reason, resource_type, resource_id)
+                values (identity.current_tenant_id(), identity.current_person_id(), ?, 'refused', ?, ?, ?)
+                """, action, reason, resourceType, resourceId);
     }
 }
