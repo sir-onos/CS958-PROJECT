@@ -6,12 +6,16 @@
 import type {
   BookingRequest, ClinicalView, MoveRequest, NoteRequest, PatientAppointment, Problem, ScheduledAppointment, VersionedRequest,
 } from '../src/api/generated/types.gen.ts';
+import { callHandlers, hangUp } from './calls.ts';
 import { MOCK_TIME, TIME_ZONE, openDays, toInstant } from './clock.ts';
 import { randomUUID } from 'node:crypto';
 import type { Appointment, Caller, Slot, State } from './seed.ts';
+import type { VideoSupplier } from './video/supplier.ts';
 
-export interface Call { state: State; caller: Caller; params: Record<string, string>; body: unknown; idempotencyKey: string }
+export interface Call { state: State; video: VideoSupplier[]; caller: Caller; params: Record<string, string>; body: unknown; idempotencyKey: string }
 export interface Reply { status: number; body: unknown }
+
+type Handler = (call: Call) => Reply | Promise<Reply>;
 
 export class Refusal extends Error {
   readonly status: number;
@@ -22,17 +26,17 @@ export class Refusal extends Error {
     this.code = code;
   }
 }
-const notFound = () => new Refusal(404, 'not_found', 'Not found');
+export const notFound = () => new Refusal(404, 'not_found', 'Not found');
 const slotTaken = () => new Refusal(409, 'slot_taken', 'That time has been taken');
-const changedElsewhere = () => new Refusal(409, 'changed_elsewhere', 'This was changed somewhere else');
-const wrongState = (title: string) => new Refusal(409, 'wrong_state', title);
-const ok = (body: unknown): Reply => ({ status: 200, body });
+export const changedElsewhere = () => new Refusal(409, 'changed_elsewhere', 'This was changed somewhere else');
+export const wrongState = (title: string) => new Refusal(409, 'wrong_state', title);
+export const ok = (body: unknown): Reply => ({ status: 200, body });
 
-function found<T>(value: T | undefined): T {
+export function found<T>(value: T | undefined): T {
   if (value === undefined) throw notFound();
   return value;
 }
-const byId = <T extends { id: string }>(items: T[], id: string | undefined): T => found(items.find((i) => i.id === id));
+export const byId = <T extends { id: string }>(items: T[], id: string | undefined): T => found(items.find((i) => i.id === id));
 
 function staffWith(caller: Caller, permission: string) {
   if (!caller.staff?.permissions.includes(permission)) throw new Refusal(403, 'not_allowed', 'You are not allowed to do this');
@@ -77,7 +81,7 @@ const inClinic = (call: Call, clinicId: string) =>
   found(call.state.appointments.find((a) => a.id === call.params.appointmentId && a.clinicId === clinicId));
 
 /** The third check in ADR-002 3.5: a clinician opens only patients in their own care. */
-function inMyCare(call: Call, permission: string) {
+export function inMyCare(call: Call, permission: string) {
   const staff = staffWith(call.caller, permission);
   const appointment = inClinic(call, staff.clinicId);
   if (appointment.status === 'cancelled' || byId(call.state.slots, appointment.slotId).clinicianId !== staff.clinicianId) throw notFound();
@@ -108,6 +112,7 @@ function writeNote(call: Call, sign: boolean): Reply {
     a.note.signedAt = toInstant(call.state.today, MOCK_TIME);
     a.note.signedBy = call.caller.displayName;
     a.status = 'seen';
+    hangUp(call, a.id);
     a.version += 1;
   }
   return ok(toClinicalView(call.state, a));
@@ -115,7 +120,7 @@ function writeNote(call: Call, sign: boolean): Reply {
 
 const bySlotTime = (x: { startsAt: string }, y: { startsAt: string }) => x.startsAt.localeCompare(y.startsAt);
 
-export const handlers: Record<string, (call: Call) => Reply> = {
+export const handlers: Record<string, Handler> = {
   getMe: ({ state, caller }) => ok({
     displayName: caller.displayName, today: state.today, timeZone: TIME_ZONE, isPatient: caller.isPatient,
     staff: caller.staff && { clinicName: byId(state.clinics, caller.staff.clinicId).name, permissions: caller.staff.permissions },
@@ -238,4 +243,5 @@ export const handlers: Record<string, (call: Call) => Reply> = {
   },
   saveDraftNote: (call) => writeNote(call, false),
   signNote: (call) => writeNote(call, true),
+  ...callHandlers,
 };

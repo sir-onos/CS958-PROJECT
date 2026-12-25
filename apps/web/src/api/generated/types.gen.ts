@@ -211,6 +211,73 @@ export type SignNoteRequest = {
     expectedVersion: number;
 };
 
+export type Call = {
+    status: 'waiting' | 'open' | 'ended';
+    /**
+     * How the two people talk. `phone` means the clinician phones the patient.
+     */
+    route: 'video' | 'phone';
+    /**
+     * Goes up each time the call opens or moves. A client that sees a new value must join again.
+     */
+    attempt: number;
+    /**
+     * True when a video supplier has not been tried yet in this call. It may still turn out to be down.
+     */
+    moreVideoServices: boolean;
+    clinicianName: string;
+    clinicPhone: string;
+    /**
+     * The number the clinician will phone if video fails
+     */
+    patientPhone: string;
+};
+
+export type SwitchCallRequest = {
+    /**
+     * The attempt being left, so that a repeated request cannot move the call twice
+     */
+    fromAttempt: number;
+    /**
+     * With `video`, the call falls back to the phone if no other supplier is working
+     */
+    to: 'video' | 'phone';
+};
+
+/**
+ * What a client needs to connect. Each kind of supplier has its own entry here and its own adapter in the client.
+ */
+export type CallConnection = ({
+    kind: 'livekit';
+} & LiveKitConnection) | ({
+    kind: 'practice';
+} & PracticeConnection);
+
+export type LiveKitConnection = {
+    kind: 'livekit';
+    attempt: number;
+    url: string;
+    /**
+     * Works for one room and only for a few minutes
+     */
+    token: string;
+    /**
+     * Shared by the two people so that the supplier cannot see or hear the call. New for each
+     * attempt. This API creates it, so it is hidden from the supplier but not from the platform.
+     * Never store or log it, and never send it to the supplier.
+     *
+     */
+    encryptionKey: string;
+};
+
+/**
+ * A pretend supplier for development. It connects to nobody.
+ */
+export type PracticeConnection = {
+    kind: 'practice';
+    attempt: number;
+};
+
 export type AppointmentId = string;
 
 /**
@@ -659,3 +726,150 @@ export type SignNoteResponses = {
 };
 
 export type SignNoteResponse = SignNoteResponses[keyof SignNoteResponses];
+
+export type GetCallData = {
+    body?: never;
+    path: {
+        appointmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/appointments/{appointmentId}/call';
+};
+
+export type GetCallErrors = {
+    /**
+     * The request did not succeed
+     */
+    default: Problem;
+};
+
+export type GetCallError = GetCallErrors[keyof GetCallErrors];
+
+export type GetCallResponses = {
+    /**
+     * Where the call stands after the request
+     */
+    200: Call;
+};
+
+export type GetCallResponse = GetCallResponses[keyof GetCallResponses];
+
+export type OpenCallData = {
+    body?: never;
+    path: {
+        appointmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/appointments/{appointmentId}/call/open';
+};
+
+export type OpenCallErrors = {
+    /**
+     * The appointment is not a video consultation in progress (`wrong_state`)
+     */
+    409: Problem;
+    /**
+     * The request did not succeed
+     */
+    default: Problem;
+};
+
+export type OpenCallError = OpenCallErrors[keyof OpenCallErrors];
+
+export type OpenCallResponses = {
+    /**
+     * Where the call stands after the request
+     */
+    200: Call;
+};
+
+export type OpenCallResponse = OpenCallResponses[keyof OpenCallResponses];
+
+export type JoinCallData = {
+    body?: never;
+    path: {
+        appointmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/appointments/{appointmentId}/call/join';
+};
+
+export type JoinCallErrors = {
+    /**
+     * There is no video call to join now (`wrong_state`)
+     */
+    409: Problem;
+    /**
+     * The request did not succeed
+     */
+    default: Problem;
+};
+
+export type JoinCallError = JoinCallErrors[keyof JoinCallErrors];
+
+export type JoinCallResponses = {
+    /**
+     * A short-lived pass for this call only
+     */
+    200: CallConnection;
+};
+
+export type JoinCallResponse = JoinCallResponses[keyof JoinCallResponses];
+
+export type SwitchCallData = {
+    body: SwitchCallRequest;
+    path: {
+        appointmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/appointments/{appointmentId}/call/switch';
+};
+
+export type SwitchCallErrors = {
+    /**
+     * The call has already moved (`changed_elsewhere`), or is not open (`wrong_state`)
+     */
+    409: Problem;
+    /**
+     * The request did not succeed
+     */
+    default: Problem;
+};
+
+export type SwitchCallError = SwitchCallErrors[keyof SwitchCallErrors];
+
+export type SwitchCallResponses = {
+    /**
+     * Where the call stands after the request
+     */
+    200: Call;
+};
+
+export type SwitchCallResponse = SwitchCallResponses[keyof SwitchCallResponses];
+
+export type EndCallData = {
+    body?: never;
+    path: {
+        appointmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/appointments/{appointmentId}/call/end';
+};
+
+export type EndCallErrors = {
+    /**
+     * The request did not succeed
+     */
+    default: Problem;
+};
+
+export type EndCallError = EndCallErrors[keyof EndCallErrors];
+
+export type EndCallResponses = {
+    /**
+     * Where the call stands after the request
+     */
+    200: Call;
+};
+
+export type EndCallResponse = EndCallResponses[keyof EndCallResponses];

@@ -202,6 +202,49 @@ export const zSignNoteRequest = z.object({
     expectedVersion: z.int().gte(1)
 });
 
+export const zCall = z.object({
+    status: z.enum([
+        'waiting',
+        'open',
+        'ended'
+    ]),
+    route: z.enum(['video', 'phone']),
+    attempt: z.int().gte(0),
+    moreVideoServices: z.boolean(),
+    clinicianName: z.string(),
+    clinicPhone: z.string(),
+    patientPhone: z.string()
+});
+
+export const zSwitchCallRequest = z.object({
+    fromAttempt: z.int().gte(1),
+    to: z.enum(['video', 'phone'])
+});
+
+export const zLiveKitConnection = z.object({
+    kind: z.literal('livekit'),
+    attempt: z.int().gte(1),
+    url: z.string(),
+    token: z.string(),
+    encryptionKey: z.string().min(32)
+});
+
+/**
+ * A pretend supplier for development. It connects to nobody.
+ */
+export const zPracticeConnection = z.object({
+    kind: z.literal('practice'),
+    attempt: z.int().gte(1)
+});
+
+/**
+ * What a client needs to connect. Each kind of supplier has its own entry here and its own adapter in the client.
+ */
+export const zCallConnection = z.discriminatedUnion('kind', [
+    zLiveKitConnection,
+    zPracticeConnection
+]);
+
 export const zAppointmentId = z.uuid();
 
 /**
@@ -350,3 +393,50 @@ export const zSignNotePath = z.object({
  * The clinical view after the request
  */
 export const zSignNoteResponse = zClinicalView;
+
+export const zGetCallPath = z.object({
+    appointmentId: z.uuid()
+});
+
+/**
+ * Where the call stands after the request
+ */
+export const zGetCallResponse = zCall;
+
+export const zOpenCallPath = z.object({
+    appointmentId: z.uuid()
+});
+
+/**
+ * Where the call stands after the request
+ */
+export const zOpenCallResponse = zCall;
+
+export const zJoinCallPath = z.object({
+    appointmentId: z.uuid()
+});
+
+/**
+ * A short-lived pass for this call only
+ */
+export const zJoinCallResponse = zCallConnection;
+
+export const zSwitchCallBody = zSwitchCallRequest;
+
+export const zSwitchCallPath = z.object({
+    appointmentId: z.uuid()
+});
+
+/**
+ * Where the call stands after the request
+ */
+export const zSwitchCallResponse = zCall;
+
+export const zEndCallPath = z.object({
+    appointmentId: z.uuid()
+});
+
+/**
+ * Where the call stands after the request
+ */
+export const zEndCallResponse = zCall;
