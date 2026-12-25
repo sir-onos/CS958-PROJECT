@@ -1,0 +1,43 @@
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--control-height); padding: var(--space-2) var(--space-5);
+  border: 2px solid var(--color-brand); border-radius: var(--radius-control);
+  background: var(--color-brand); color: var(--color-on-brand);
+  font-weight: var(--weight-strong); text-align: center; text-decoration: none;
+}
+.button:hover { background: var(--color-brand-hover); }
+.button:disabled { opacity: 0.6; cursor: progress; }
+.secondary { background: var(--color-page); color: var(--color-brand); }
+.secondary:hover { background: var(--color-panel); }
+.danger { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-on-danger); }
+.danger:hover { background: var(--color-danger); text-decoration: underline; }
+.dangerSecondary { border-color: var(--color-danger); background: var(--color-page); color: var(--color-danger); }
+.dangerSecondary:hover { background: var(--color-page); text-decoration: underline; }
+.text {
+  min-height: 2.75rem; padding: 0 var(--space-1); border: 0; background: none; color: var(--color-brand);
+  font-weight: var(--weight-strong); text-decoration: underline; text-underline-offset: 3px;
+}
+
+.header { background: var(--color-brand); color: var(--color-on-brand); }
+.header :focus-visible { outline-color: var(--color-accent); }
+.headerInner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-5);
+  min-height: 4rem; padding: var(--space-2) var(--space-5);
+}
+.headerInner strong { font-size: var(--text-large); }
+.headerInner span { flex: 1; }
+.headerInner a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; }
+.demo { padding: var(--space-1) var(--space-5); background: var(--color-notice); font-size: var(--text-small); }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { left: var(--space-3); top: var(--space-3); z-index: 1; padding: var(--space-3); background: var(--color-page); }
+
+.message { padding: var(--space-4); border-radius: var(--radius-panel); background: var(--color-panel); }
+.message strong { display: block; }
+.notice { background: var(--color-notice); }
+.attention { background: var(--color-attention); }
+.muted { color: var(--color-text-muted); }
+.small { font-size: var(--text-small); }
+.error { color: var(--color-danger); font-weight: var(--weight-strong); }
+
+.dateNav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.dateNav button { padding-inline: var(--space-4); }
