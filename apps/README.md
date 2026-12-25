@@ -1,3 +1,3 @@
 # Applications
 
-Planned homes for the single role-based web application, core API, and a future patient mobile client. These directories are structure placeholders only.
+`api` is the Java core API and `web` is the role-based web application. `mobile` is a placeholder for a future patient app.
