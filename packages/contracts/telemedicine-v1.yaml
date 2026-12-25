@@ -1,0 +1,624 @@
+openapi: 3.1.0
+info:
+  title: Telemedicine Platform API
+  version: 1.0.0-draft.1
+  description: |
+    The contract for the first journey: a patient books an appointment, reception sees it and the
+    clinician opens it.
+
+    Status: draft. The web app and its mock API follow this file. The Java API does not implement it
+    yet, and the two must be checked against each other when it does.
+
+    Rules that apply everywhere (ADR-002):
+
+    - The server decides who the caller is, which clinic they are acting in and what they may do.
+      No request carries a clinic as authority. `clinicId` in a patient path only says which of the
+      patient's own clinics to use, and the server checks the link.
+    - A record that belongs to another clinic returns 404, never 403, so its existence is not revealed.
+    - Reception never receives the patient's own description of their problem. It is a separate,
+      clinical field and is absent from every scheduling response.
+servers:
+  - url: /
+security:
+  - session: []
+tags:
+  - name: Session
+  - name: Patient booking
+  - name: Schedule
+  - name: Clinical
+
+paths:
+  /api/v1/me:
+    get:
+      operationId: getMe
+      tags: [Session]
+      summary: Who is signed in, and what they may do
+      responses:
+        '200':
+          description: The signed-in person
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/patient/clinics:
+    get:
+      operationId: listMyClinics
+      tags: [Patient booking]
+      summary: Clinics the signed-in patient is linked to
+      responses:
+        '200':
+          description: The patient's clinics
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PatientClinic' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/patient/clinics/{clinicId}/availability:
+    get:
+      operationId: getAvailability
+      tags: [Patient booking]
+      summary: Published times that are still free, for the next days the clinic is open
+      parameters:
+        - name: clinicId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Free times by day and clinician
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Availability' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/patient/appointments:
+    get:
+      operationId: listMyAppointments
+      tags: [Patient booking]
+      summary: The patient's upcoming appointments at all their clinics
+      responses:
+        '200':
+          description: Upcoming appointments, soonest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PatientAppointment' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: bookAppointment
+      tags: [Patient booking]
+      summary: Book a free time
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingRequest' }
+      responses:
+        '201':
+          description: Booked. A repeat with the same Idempotency-Key returns the same appointment.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatientAppointment' }
+        '409':
+          description: Somebody else has the time. The code is `slot_taken`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/patient/appointments/{appointmentId}/move:
+    post:
+      operationId: moveMyAppointment
+      tags: [Patient booking]
+      summary: Move the patient's own appointment to another free time
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoveRequest' }
+      responses:
+        '200':
+          description: The moved appointment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatientAppointment' }
+        '409':
+          description: The time is taken (`slot_taken`), or the appointment changed (`changed_elsewhere`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/schedule:
+    get:
+      operationId: getSchedule
+      tags: [Schedule]
+      summary: The clinic's day. Needs `appointment.read`.
+      parameters:
+        - $ref: '#/components/parameters/Date'
+      responses:
+        '200':
+          description: Clinicians, their slots and appointments. Contains no clinical information.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Schedule' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/appointments/{appointmentId}/arrive:
+    post:
+      operationId: markArrived
+      tags: [Schedule]
+      summary: Record that the patient has arrived. Needs `appointment.book`.
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionedRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/ScheduledAppointment' }
+        '409': { $ref: '#/components/responses/ChangedElsewhere' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/appointments/{appointmentId}/move:
+    post:
+      operationId: moveAppointment
+      tags: [Schedule]
+      summary: Move an appointment to another free time. Needs `appointment.book`.
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoveRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/ScheduledAppointment' }
+        '409': { $ref: '#/components/responses/ChangedElsewhere' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/appointments/{appointmentId}/cancel:
+    post:
+      operationId: cancelAppointment
+      tags: [Schedule]
+      summary: Cancel an appointment. Needs `appointment.book`.
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionedRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/ScheduledAppointment' }
+        '409': { $ref: '#/components/responses/ChangedElsewhere' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/clinician/appointments:
+    get:
+      operationId: listMyClinicalDay
+      tags: [Clinical]
+      summary: The signed-in clinician's own appointments for a day. Needs `appointment.read`.
+      parameters:
+        - $ref: '#/components/parameters/Date'
+      responses:
+        '200':
+          description: The clinician's appointments, in time order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ScheduledAppointment' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/appointments/{appointmentId}/clinical:
+    get:
+      operationId: getClinicalView
+      tags: [Clinical]
+      summary: What the clinician needs for this appointment. Needs `clinical_record.read` and a patient in their care.
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      responses:
+        '200': { $ref: '#/components/responses/ClinicalView' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/appointments/{appointmentId}/consultation/start:
+    post:
+      operationId: startConsultation
+      tags: [Clinical]
+      summary: Start the consultation. Needs `clinical_record.write`.
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      responses:
+        '200': { $ref: '#/components/responses/ClinicalView' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/appointments/{appointmentId}/consultation/note:
+    put:
+      operationId: saveDraftNote
+      tags: [Clinical]
+      summary: Save the draft note. Patients cannot see a draft.
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoteRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/ClinicalView' }
+        '409':
+          description: The note changed elsewhere, or is already signed
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/v1/appointments/{appointmentId}/consultation/sign:
+    post:
+      operationId: signNote
+      tags: [Clinical]
+      summary: Save this text and sign it. A signed note cannot be edited.
+      parameters:
+        - $ref: '#/components/parameters/AppointmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignNoteRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/ClinicalView' }
+        '409':
+          description: The note changed elsewhere, or is already signed
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    session:
+      type: http
+      scheme: bearer
+      description: The sign-in provider is not chosen yet. Only the web server adds this header; browser code never sees the token.
+
+  parameters:
+    AppointmentId:
+      name: appointmentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Date:
+      name: date
+      in: query
+      required: true
+      description: A calendar day in the clinic's own time zone
+      schema: { type: string, format: date }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: A new value for each booking attempt, so that a retry cannot book twice
+      schema: { type: string, format: uuid }
+
+  responses:
+    Problem:
+      description: The request did not succeed
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ChangedElsewhere:
+      description: The time is taken (`slot_taken`), or the appointment changed (`changed_elsewhere`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ScheduledAppointment:
+      description: The updated appointment
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ScheduledAppointment' }
+    ClinicalView:
+      description: The clinical view after the request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ClinicalView' }
+
+  schemas:
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [title, status, code]
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        code:
+          type: string
+          description: A stable value for code to check. Never check the title.
+          enum: [not_signed_in, not_allowed, not_found, invalid_request, slot_taken, changed_elsewhere, wrong_state, unavailable]
+
+    PermissionCode:
+      type: string
+      description: The codes seeded in identity.permission. A client must ignore codes that it does not know.
+
+    Me:
+      type: object
+      additionalProperties: false
+      required: [displayName, today, timeZone, isPatient, staff]
+      properties:
+        displayName: { type: string }
+        today: { type: string, format: date }
+        timeZone: { type: string, examples: [Europe/London] }
+        isPatient: { type: boolean }
+        staff:
+          description: The clinic they are working in now, or null
+          oneOf:
+            - $ref: '#/components/schemas/StaffContext'
+            - type: 'null'
+
+    StaffContext:
+      type: object
+      additionalProperties: false
+      required: [clinicName, permissions]
+      properties:
+        clinicName: { type: string }
+        permissions:
+          type: array
+          items: { $ref: '#/components/schemas/PermissionCode' }
+
+    PatientClinic:
+      type: object
+      additionalProperties: false
+      required: [id, name, phone, onlineBooking]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: string }
+        onlineBooking: { type: boolean }
+
+    Availability:
+      type: object
+      additionalProperties: false
+      required: [timeZone, slotMinutes, days]
+      properties:
+        timeZone: { type: string }
+        slotMinutes: { type: integer, minimum: 1 }
+        days:
+          type: array
+          items: { $ref: '#/components/schemas/AvailabilityDay' }
+
+    AvailabilityDay:
+      type: object
+      additionalProperties: false
+      required: [date, clinicians]
+      properties:
+        date: { type: string, format: date }
+        clinicians:
+          type: array
+          items: { $ref: '#/components/schemas/ClinicianAvailability' }
+
+    ClinicianAvailability:
+      type: object
+      additionalProperties: false
+      required: [clinicianId, name, role, lastSeenOn, slots]
+      properties:
+        clinicianId: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string }
+        lastSeenOn:
+          type: [string, 'null']
+          format: date
+          description: When this patient last saw this clinician at this clinic
+        slots:
+          type: array
+          items: { $ref: '#/components/schemas/Slot' }
+
+    Slot:
+      type: object
+      additionalProperties: false
+      required: [id, startsAt]
+      properties:
+        id: { type: string, format: uuid }
+        startsAt: { type: string, format: date-time }
+
+    AppointmentKind:
+      type: string
+      description: A general category that reception may see. A value never names a condition.
+      enum: [new_problem, follow_up, routine]
+
+    Channel:
+      type: string
+      enum: [video, phone, in_person]
+
+    BookingRequest:
+      type: object
+      additionalProperties: false
+      required: [slotId, kind, channel]
+      properties:
+        slotId: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/AppointmentKind' }
+        channel: { $ref: '#/components/schemas/Channel' }
+        privateNote:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: The patient's own description. Clinical information. Never returned to reception.
+
+    MoveRequest:
+      type: object
+      additionalProperties: false
+      required: [slotId, expectedVersion]
+      properties:
+        slotId: { type: string, format: uuid }
+        expectedVersion: { type: integer, minimum: 1 }
+
+    VersionedRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer, minimum: 1 }
+
+    PatientAppointment:
+      type: object
+      additionalProperties: false
+      required: [id, version, clinicId, clinicName, timeZone, clinicianName, clinicianRole, startsAt, kind, channel, canMove]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        clinicId: { type: string, format: uuid }
+        clinicName: { type: string }
+        timeZone: { type: string }
+        clinicianName: { type: string }
+        clinicianRole: { type: string }
+        startsAt: { type: string, format: date-time }
+        kind: { $ref: '#/components/schemas/AppointmentKind' }
+        channel: { $ref: '#/components/schemas/Channel' }
+        canMove:
+          type: boolean
+          description: True when the clinic takes online bookings and the appointment has not begun
+
+    AppointmentStatus:
+      type: string
+      enum: [booked, arrived, in_consultation, seen, cancelled]
+
+    ScheduledAppointment:
+      type: object
+      additionalProperties: false
+      description: What staff see without clinical access. It has no field for the patient's description, on purpose.
+      required: [id, version, slotId, clinicianId, startsAt, status, kind, channel, bookedOnline, bookedOn, patient]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        slotId: { type: string, format: uuid }
+        clinicianId: { type: string, format: uuid }
+        startsAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/AppointmentStatus' }
+        kind: { $ref: '#/components/schemas/AppointmentKind' }
+        channel: { $ref: '#/components/schemas/Channel' }
+        bookedOnline: { type: boolean }
+        bookedOn: { type: string, format: date }
+        patient: { $ref: '#/components/schemas/PatientContact' }
+
+    PatientContact:
+      type: object
+      additionalProperties: false
+      required: [name, dateOfBirth, phone]
+      properties:
+        name: { type: string }
+        dateOfBirth: { type: string, format: date }
+        phone: { type: string }
+
+    Schedule:
+      type: object
+      additionalProperties: false
+      required: [date, timeZone, clinicians, slots, appointments]
+      properties:
+        date: { type: string, format: date }
+        timeZone: { type: string }
+        clinicians:
+          type: array
+          items: { $ref: '#/components/schemas/ScheduleClinician' }
+        slots:
+          type: array
+          items: { $ref: '#/components/schemas/ScheduleSlot' }
+        appointments:
+          type: array
+          description: Cancelled appointments are left out
+          items: { $ref: '#/components/schemas/ScheduledAppointment' }
+
+    ScheduleClinician:
+      type: object
+      additionalProperties: false
+      required: [id, name, role]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string }
+
+    ScheduleSlot:
+      type: object
+      additionalProperties: false
+      required: [id, clinicianId, startsAt, free]
+      properties:
+        id: { type: string, format: uuid }
+        clinicianId: { type: string, format: uuid }
+        startsAt: { type: string, format: date-time }
+        free:
+          type: boolean
+          description: Still open for booking. False when it is taken or in the past.
+
+    ClinicalView:
+      type: object
+      additionalProperties: false
+      required: [appointment, clinicNumber, privateNote, allergies, earlierVisits, otherClinicRecordsShown, note]
+      properties:
+        appointment: { $ref: '#/components/schemas/ScheduledAppointment' }
+        clinicNumber: { type: string }
+        privateNote: { type: [string, 'null'] }
+        allergies:
+          type: array
+          items: { $ref: '#/components/schemas/Allergy' }
+        earlierVisits:
+          type: array
+          items: { $ref: '#/components/schemas/Visit' }
+        otherClinicRecordsShown:
+          type: boolean
+          description: False until sharing between clinics is built. The clinician must be told.
+        note:
+          description: The consultation note, or null before the consultation starts
+          oneOf:
+            - $ref: '#/components/schemas/ConsultationNote'
+            - type: 'null'
+
+    Allergy:
+      type: object
+      additionalProperties: false
+      required: [substance, reaction, recordedOn]
+      properties:
+        substance: { type: string }
+        reaction: { type: string }
+        recordedOn: { type: string, format: date }
+
+    Visit:
+      type: object
+      additionalProperties: false
+      required: [on, clinicianName, summary]
+      properties:
+        'on': { type: string, format: date }
+        clinicianName: { type: string }
+        summary: { type: string }
+
+    ConsultationNote:
+      type: object
+      additionalProperties: false
+      required: [text, version, signedAt, signedBy]
+      properties:
+        text: { type: string }
+        version: { type: integer, minimum: 1 }
+        signedAt: { type: [string, 'null'], format: date-time }
+        signedBy: { type: [string, 'null'] }
+
+    NoteRequest:
+      type: object
+      additionalProperties: false
+      required: [text, expectedVersion]
+      properties:
+        text: { type: string, maxLength: 20000 }
+        expectedVersion: { type: integer, minimum: 1 }
+
+    SignNoteRequest:
+      type: object
+      additionalProperties: false
+      required: [text, expectedVersion]
+      properties:
+        text: { type: string, maxLength: 20000, pattern: '\S', description: Cannot be blank }
+        expectedVersion: { type: integer, minimum: 1 }
