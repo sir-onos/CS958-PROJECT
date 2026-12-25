@@ -158,7 +158,7 @@ class ClinicAccessTests {
         givePosition("Receptionist", "front_desk");
 
         assertThatThrownBy(() -> clinicAccess.perform(session(), PATIENT_REGISTER, access -> {
-            jdbcTemplate.update("insert into patients.patient_record (tenant_id) values (?)", clinic);
+            jdbcTemplate.update(NEW_RECORD, clinic);
             throw new AccessRefusedException(NO_PERMISSION);
         })).isInstanceOf(AccessRefusedException.class);
 
@@ -209,7 +209,7 @@ class ClinicAccessTests {
 
     private Object registerPatient(GrantedAccess access) {
         var record = jdbcTemplate.queryForObject(
-                "insert into patients.patient_record (tenant_id) values (?) returning id", UUID.class, clinic);
+                NEW_RECORD + " returning id", UUID.class, clinic);
         auditLog.recordSuccess("patient.registered", "patient_record", record, access.allowedByPositions());
         return record;
     }

@@ -6,6 +6,7 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import org.assertj.core.api.AbstractThrowableAssert;
 import org.flywaydb.core.Flyway;
@@ -89,6 +90,16 @@ final class TestDatabase {
         return connectAs(MIGRATION_OWNER);
     }
 
+    /** Runs setup as migration_owner inside one clinic. Row-level security applies to that role too. */
+    static void asMigrationOwnerInClinic(UUID tenantId, Consumer<JdbcTemplate> work) {
+        var owner = new DriverManagerDataSource(jdbcUrl(), MIGRATION_OWNER, PASSWORD);
+        new TransactionTemplate(new DataSourceTransactionManager(owner)).executeWithoutResult(status -> {
+            var db = new JdbcTemplate(owner);
+            setContext(db, "app.current_tenant_id", tenantId);
+            work.accept(db);
+        });
+    }
+
     static JdbcTemplate asBackupReader() {
         return connectAs(BACKUP_READER);
     }
@@ -143,7 +154,7 @@ final class TestDatabase {
     /** The application cannot create organisations yet, so this uses the migration role. */
     static UUID newClinic() {
         return asMigrationOwner().queryForObject(
-                "insert into identity.organisation (name) values ('Synthetic clinic') returning id", UUID.class);
+                "insert into identity.organisation (name, phone) values ('Synthetic clinic', '020 7946 0000') returning id", UUID.class);
     }
 
     static UUID newPerson() {
@@ -168,8 +179,12 @@ final class TestDatabase {
             + "(tenant_id, membership_id, person_id, position_id, approved_by) values (?, ?, ?, ?, ?)";
 
     static UUID newPatientRecord(UUID clinic) {
-        return insert(clinic, null, "insert into patients.patient_record (tenant_id) values (?)", clinic);
+        return insert(clinic, null, NEW_RECORD, clinic);
     }
+
+    static final String NEW_RECORD = "insert into patients.patient_record "
+            + "(tenant_id, full_name, date_of_birth, phone, clinic_number) "
+            + "values (?, 'Synthetic Patient', '1990-01-01', '020 7946 0001', gen_random_uuid()::text)";
 
     static UUID link(UUID clinic, UUID record, UUID person) {
         return insert(clinic, null, LINK, clinic, record, person);
