@@ -34,7 +34,7 @@ select set_config('app.current_person_id', ?, true);
 
 Policies on each tenant-owned table then hide every other clinic's rows. If the API forgets to set the clinic, no rows are returned. This is a second barrier: queries should still filter by clinic, and the API must still check permissions.
 
-The database separates clinics. It does not check whether a member of staff has the right permission, or whether a patient is in their care. The API does that.
+The database separates clinics. It does not check whether a member of staff has the right permission, or whether a patient is in their care. In the API, `ClinicAccess` checks the permission. The patient check comes with booking.
 
 ## Adding a table
 

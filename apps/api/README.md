@@ -36,4 +36,18 @@ The database tests start an isolated PostgreSQL 18 container through Testcontain
 
 Spring Modulith recognises the Identity and Scheduling module boundaries and verifies the package graph. These are boundary-only skeleton modules, required for the Phase 1 architecture validation; no identity, patient, appointment, or clinical workflow is implemented yet.
 
-Flyway migrations are stored centrally in `database/migrations` and packaged by Maven into the API artifact. V2 to V4 add organisations, staff access, patient records and the audit log. There are no endpoints or Java code for these tables yet. Roles and clinic isolation are described in `database/README.md`.
+Flyway migrations are stored centrally in `database/migrations` and packaged by Maven into the API artifact. V2 to V5 add organisations, staff access, patient records and the audit log. Roles and clinic isolation are described in `database/README.md`.
+
+## Working with a clinic's data
+
+All clinic work goes through `ClinicAccess.perform`. It sets the clinic and person for one transaction, checks the permission, and logs any refusal:
+
+```java
+clinicAccess.perform(session, Permission.PATIENT_REGISTER, access -> {
+    // queries here see only this clinic's rows
+    auditLog.recordSuccess("patient.registered", "patient_record", id, access.allowedByPositions());
+    return id;
+});
+```
+
+There is no sign-in and no endpoint yet, so nothing creates a `ClinicSession` outside the tests. `perform` does not check that a patient is in the person's care: that comes with booking.
